@@ -7,7 +7,11 @@
     {
       "binding": "toeic_db",
       "database_name": "toeic-db",
-      "database_id": "9ae9f426-0b97-43c2-bf0d-ac6fedca9332"
+      "database_id": "9ae9f426-0b97-43c2-bf0d-ac6fedca9332",
+      // 就是 wrangler 的預設值 "./migrations"；明寫是為了讓 CI 的
+      // `d1 migrations apply` 有跡可循。它是這個 d1_databases 項目的屬性，
+      // 放到 top-level 會被無聲忽略。
+      "migrations_dir": "migrations"
     }
   ]
 }
