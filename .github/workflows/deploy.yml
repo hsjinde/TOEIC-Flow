@@ -43,6 +43,34 @@ jobs:
       - name: Build site
         run: pnpm run build
 
+      # 先套 D1 schema，再上 Functions。0001/0002/0003/0005 都是新增性的
+      # (CREATE TABLE IF NOT EXISTS / ADD COLUMN)，0004 是一次性資料清理（已 baseline，
+      # 不會再跑），所以「schema 先、code 後」安全；
+      # 反過來的話新版 Functions 會查到不存在的表——0005 的 user_chapter_achievements
+      # 就是這樣讓 /api/user/data 對所有使用者 500 的。哪天出現破壞性 migration
+      # (DROP COLUMN／改型別)，順序要反過來：先上能同時容忍新舊 schema 的 code。
+      #
+      # 增量由遠端 D1 的 d1_migrations 表決定，只跑沒套用過的；沒有待套用的就印
+      # 「No migrations to apply!」並 exit 0，所以平常這步是 no-op 保險。
+      # 0001-0005 是早年直接用 d1 execute 灌進遠端的，沒留下 d1_migrations 記錄，
+      # 所以 0003（ADD COLUMN，會 duplicate column）與 0004（DELETE 生產資料）
+      # 必須先手動 INSERT 進遠端的 d1_migrations 做一次性 baseline，否則第一次
+      # 跑到 0003 就會中斷整串 apply。其餘三支是 CREATE TABLE IF NOT EXISTS，
+      # 讓它重跑是 no-op。
+      # migrations 資料夾走 wrangler 預設的 ./migrations，並在 wrangler.jsonc 的
+      # d1_databases[0].migrations_dir 明寫一次。
+      # 這步失敗會非零退出、擋掉下面的 deploy——這是刻意的：schema 沒到位就把
+      # code 推上去，等於把 500 推給所有使用者。
+      - name: Apply D1 migrations
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # token 需要 Account → D1 → Edit；只有 Pages: Edit 的話這步會授權失敗。
+          # 釘住版本：上面那些行為（非互動時自動 yes、失敗 exit 1）是對 4.127.0 實測的。
+          wranglerVersion: '4.127.0'
+          command: d1 migrations apply toeic-db --remote
+
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/wrangler-action@v3
         with:
