@@ -6,6 +6,8 @@ export interface BuildStats {
   vocab: number
   /** 其中有例句中文翻譯的筆數 */
   vocabExampleZh: number
+  /** 單字筆數依頻率分級（data/vocab-frequency.json）；沒分到級的算 unranked */
+  vocabTiers: { core: number; common: number; advanced: number; unranked: number }
   formulas: number
   /** 手寫的章節速查卡張數（data/formula-cards.json） */
   formulaCards: number
@@ -27,6 +29,10 @@ export function formatReport(stats: BuildStats, issues: Issue[]): string {
   lines.push(`章節：${stats.chapters}`)
   lines.push(`文法題：${stats.grammar}`)
   lines.push(`單字：${stats.vocab}（${stats.vocabExampleZh} 筆有例句中文）`)
+  const t = stats.vocabTiers
+  lines.push(
+    `單字頻率分級：高頻 ${t.core}／常考 ${t.common}／進階 ${t.advanced} 筆${t.unranked > 0 ? `（未分級 ${t.unranked}）` : ''}`
+  )
   lines.push(`秒殺公式：${stats.formulas}`)
   lines.push(`章節速查卡：${stats.formulaCards} / ${stats.chapters} 章`)
   lines.push(`學習路徑：${stats.pathChapters} / ${stats.chapters} 章已排入`)

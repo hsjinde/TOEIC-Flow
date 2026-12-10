@@ -6,6 +6,8 @@ import chaptersData from '../../content/chapters.json'
 import formulasData from '../../content/formulas.json'
 // 速查卡不是 vault 解析出來的，是手寫的側車檔，所以來源在 data/ 而不是 content/。
 import formulaCardsData from '../../data/formula-cards.json'
+// 單字頻率分級同樣是手寫側車檔，見 vocab-frequency.ts。
+import vocabFrequencyData from '../../data/vocab-frequency.json'
 import type {
   Question,
   VocabItem,
@@ -17,7 +19,15 @@ import type {
 } from '../../scripts/build-content/types'
 import { resolveStem } from './stem'
 
-import { getChapterMasteryMap, getWrongQuestionList } from './storage'
+import { getChapterMasteryMap, getVocabStats, getWrongQuestionList } from './storage'
+import {
+  UNRANKED_TIER,
+  buildTierIndex,
+  normalizeVocabWord,
+  pickVocab,
+  type VocabFrequencyTable,
+  type VocabTier,
+} from './vocab-frequency'
 
 const grammar = (grammarData as unknown) as Question[]
 const vocab = (vocabData as unknown) as VocabItem[]
@@ -112,9 +122,39 @@ export function getDailyGrammarQuestions(count: number = 5): Question[] {
   return picked
 }
 
-export function getRandomVocabItems(count: number = 10): VocabItem[] {
-  const shuffled = [...vocab].sort(() => 0.5 - Math.random())
-  return shuffled.slice(0, count)
+const vocabTierIndex = buildTierIndex(vocabFrequencyData as VocabFrequencyTable)
+
+export function getVocabTier(item: VocabItem): VocabTier {
+  return vocabTierIndex.get(normalizeVocabWord(item.word)) ?? UNRANKED_TIER
+}
+
+/**
+ * 單字回合抽字：該複習的字先出，其餘高頻 → 常考 → 進階，已熟的字最後才補位。
+ *
+ * - 預設（每日單字）：常錯與到期的字最多佔一半，另一半一定留給還沒學過的高頻字，
+ *   否則複習量一大，新字就永遠排不進來。
+ * - `priorityIds` 給「弱點單字複習」用：弱點字全部優先，不足的才照頻率補。
+ */
+export function getDailyVocabItems(
+  count: number = 10,
+  opts: { priorityIds?: string[] } = {}
+): VocabItem[] {
+  const stats = getVocabStats()
+  // 「常錯」看的是累計錯誤次數，永遠不會消掉；不檢查到期的話，同一批常錯字會霸佔
+  // 每一回合的前半段（連「再練一輪」都是同五個字）。每日回合只收已到期的。
+  const now = Date.now()
+  const priorityIds =
+    opts.priorityIds ??
+    stats
+      .filter((s) => s.status === 'due' || (s.status === 'leech' && s.dueAt <= now))
+      .map((s) => s.vocabId)
+  return pickVocab(vocab, {
+    count,
+    tierOf: getVocabTier,
+    priorityIds,
+    priorityLimit: opts.priorityIds ? count : Math.ceil(count / 2),
+    masteredIds: new Set(stats.filter((s) => s.status === 'mastered').map((s) => s.vocabId)),
+  })
 }
 
 export function getRandomReadingPassages(count: number = 1): ReadingPassage[] {

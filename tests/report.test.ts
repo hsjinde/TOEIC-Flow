@@ -6,6 +6,7 @@ const stats: BuildStats = {
   grammar: 145,
   vocab: 352,
   vocabExampleZh: 352,
+  vocabTiers: { core: 120, common: 200, advanced: 32, unranked: 0 },
   formulas: 145,
   formulaCards: 3,
   pathChapters: 29,
@@ -21,6 +22,8 @@ describe('formatReport', () => {
     expect(output).toContain('章節：29')
     expect(output).toContain('文法題：145')
     expect(output).toContain('單字：352（352 筆有例句中文）')
+    expect(output).toContain('單字頻率分級：高頻 120／常考 200／進階 32 筆')
+    expect(output).not.toContain('未分級')
     expect(output).toContain('秒殺公式：145')
     expect(output).toContain('章節速查卡：3 / 29 章')
     expect(output).toContain('學習路徑：29 / 29 章已排入')
