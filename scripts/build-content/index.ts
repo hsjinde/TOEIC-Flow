@@ -22,7 +22,8 @@ import {
 } from './shrink-guard'
 import { readBaselineFromGit } from './baseline'
 import { z } from 'zod'
-import { FormulaCardSchema, PathStageSchema } from './types'
+import { FormulaCardSchema, PathStageSchema, VocabFrequencySchema } from './types'
+import { normalizeVocabWord } from '../../src/lib/vocab-frequency'
 import type { Question, VocabItem, Formula, ReadingPassage, MockExam, Chapter } from './types'
 
 const NOTES_DIR = process.env.NOTES_DIR ?? 'D:\\my-note\\個人學習\\多益'
@@ -49,6 +50,9 @@ const FORMULA_CARDS_PATH = join(process.cwd(), 'data', 'formula-cards.json')
 
 /** 學習路徑的側車檔（手寫的建議順序），每一站列的是 chapter id。 */
 const LEARNING_PATH_PATH = join(process.cwd(), 'data', 'learning-path.json')
+
+/** 單字頻率分級的側車檔（手寫），三張字表的元素是單字本身而不是 id。 */
+const VOCAB_FREQUENCY_PATH = join(process.cwd(), 'data', 'vocab-frequency.json')
 
 const READING_KINDS: Record<string, 'single' | 'paragraph' | 'article'> = {
   '01_單句填空題': 'single',
@@ -183,6 +187,98 @@ function checkFormulaCards(chapters: Chapter[], issues: Issue[]): number {
   }
 
   return valid
+}
+
+/**
+ * 讀單字頻率分級側車檔，回傳每一級各有幾筆單字。
+ *
+ * 分級決定每日單字回合先出哪些字，所以和其他側車檔一樣要吵：形狀不合、同一個字
+ * 被分進兩級是錯誤（擋 build）；單字沒分級、或字表裡的字對不到任何單字是警告——
+ * 前者是新增筆記後還沒補分級（會被當成「常考」出題），後者通常是筆記把字改掉了。
+ */
+function checkVocabFrequency(vocab: VocabItem[], issues: Issue[]): BuildStats['vocabTiers'] {
+  const counts = { core: 0, common: 0, advanced: 0, unranked: vocab.length }
+  if (!existsSync(VOCAB_FREQUENCY_PATH)) return counts
+
+  let raw: unknown
+  try {
+    raw = JSON.parse(readFileSync(VOCAB_FREQUENCY_PATH, 'utf8'))
+  } catch (e) {
+    issues.push({
+      level: 'error',
+      questionId: 'vocab-frequency',
+      message: `${VOCAB_FREQUENCY_PATH} 不是合法 JSON：${(e as Error).message}`,
+    })
+    return counts
+  }
+
+  const parsed = VocabFrequencySchema.safeParse(raw)
+  if (!parsed.success) {
+    issues.push({
+      level: 'error',
+      questionId: 'vocab-frequency',
+      message: `單字頻率分級形狀不合 schema：${parsed.error.issues
+        .slice(0, 3)
+        .map((i) => `${i.path.join('.')} ${i.message}`)
+        .join('；')}`,
+    })
+    return counts
+  }
+
+  const tierOf = new Map<string, 'core' | 'common' | 'advanced'>()
+  const duplicates: string[] = []
+  for (const tier of ['core', 'common', 'advanced'] as const) {
+    for (const word of parsed.data[tier]) {
+      const key = normalizeVocabWord(word)
+      const prev = tierOf.get(key)
+      if (prev) duplicates.push(`${word}（${prev}／${tier}）`)
+      else tierOf.set(key, tier)
+    }
+  }
+  if (duplicates.length > 0) {
+    issues.push({
+      level: 'error',
+      questionId: 'vocab-frequency',
+      message: `${duplicates.length} 個字被分進不只一級：${duplicates
+        .slice(0, 5)
+        .join('、')}${duplicates.length > 5 ? ' …' : ''}`,
+    })
+  }
+
+  counts.unranked = 0
+  const unranked = new Set<string>()
+  for (const item of vocab) {
+    const tier = tierOf.get(normalizeVocabWord(item.word))
+    if (tier) counts[tier] += 1
+    else {
+      counts.unranked += 1
+      unranked.add(item.word)
+    }
+  }
+  if (unranked.size > 0) {
+    const list = [...unranked]
+    issues.push({
+      level: 'warn',
+      questionId: 'vocab-frequency',
+      message: `${list.length} 個字還沒分頻率級（暫以「常考」出題）：${list
+        .slice(0, 5)
+        .join('、')}${list.length > 5 ? ' …' : ''}`,
+    })
+  }
+
+  const words = new Set(vocab.map((v) => normalizeVocabWord(v.word)))
+  const orphans = [...tierOf.keys()].filter((w) => !words.has(w))
+  if (orphans.length > 0) {
+    issues.push({
+      level: 'warn',
+      questionId: 'vocab-frequency',
+      message: `${orphans.length} 個分級字對不到任何單字（筆記可能改了字）：${orphans
+        .slice(0, 5)
+        .join('、')}${orphans.length > 5 ? ' …' : ''}`,
+    })
+  }
+
+  return counts
 }
 
 /**
@@ -345,6 +441,7 @@ export function buildContent(notesDir: string): ContentBundle {
   }
 
   attachExampleZh(vocab, issues)
+  const vocabTiers = checkVocabFrequency(vocab, issues)
   const formulaCards = checkFormulaCards(chapterList, issues)
   const pathChapters = checkLearningPath(chapterList, issues)
 
@@ -353,6 +450,7 @@ export function buildContent(notesDir: string): ContentBundle {
     grammar: grammar.length,
     vocab: vocab.length,
     vocabExampleZh: vocab.filter((v) => v.exampleZh).length,
+    vocabTiers,
     formulas: formulas.length,
     formulaCards,
     pathChapters,

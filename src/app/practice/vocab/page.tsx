@@ -5,11 +5,7 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { ArrowLeft, Check, RotateCcw } from 'lucide-react'
 import type { VocabItem } from '../../../../scripts/build-content/types'
-import {
-  getRandomVocabItems,
-  getVocabByIds,
-  getVocabItems,
-} from '../../../lib/content'
+import { getDailyVocabItems, getVocabByIds, getVocabItems } from '../../../lib/content'
 import {
   bumpVocabMastery,
   getVocabMasteryMap,
@@ -55,17 +51,12 @@ function buildBaseSession(params: URLSearchParams): VocabSession {
   }
 
   if (mode === 'weak') {
-    // 弱點不足 10 個時補隨機字，否則按下「開始複習」只練到兩張卡就結束了。
-    const weak = getVocabByIds(getWeakVocabIds(SESSION_SIZE))
-    const picked = new Set(weak.map((v) => v.id))
-    const filler = getVocabItems()
-      .filter((v) => !picked.has(v.id))
-      .sort(() => 0.5 - Math.random())
-      .slice(0, Math.max(0, SESSION_SIZE - weak.length))
-    return { items: [...weak, ...filler], title: '弱點單字複習', ...BOOK }
+    // 弱點不足 10 個時照頻率補字（高頻優先），否則按下「開始複習」只練到兩張卡就結束了。
+    const items = getDailyVocabItems(SESSION_SIZE, { priorityIds: getWeakVocabIds() })
+    return { items, title: '弱點單字複習', ...BOOK }
   }
 
-  return { items: getRandomVocabItems(SESSION_SIZE), title: '單字複習', ...HOME }
+  return { items: getDailyVocabItems(SESSION_SIZE), title: '單字複習', ...HOME }
 }
 
 /** 出口覆寫層：base 決定練哪些字，from 決定練完回哪。 */

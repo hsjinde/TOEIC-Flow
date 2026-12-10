@@ -213,6 +213,19 @@ export const PathStageSchema = z.object({
 })
 export type PathStage = z.infer<typeof PathStageSchema>
 
+/**
+ * 單字頻率分級側車檔（`data/vocab-frequency.json`）。三張字表，元素是單字本身
+ * （比對時忽略大小寫與多餘空白），不是 vocab id——見 src/lib/vocab-frequency.ts。
+ */
+export const VocabFrequencySchema = z
+  .object({
+    core: z.array(z.string().min(1)),
+    common: z.array(z.string().min(1)),
+    advanced: z.array(z.string().min(1)),
+  })
+  .strict()
+export type VocabFrequency = z.infer<typeof VocabFrequencySchema>
+
 export const ContentBundleSchema = z.object({
   buildAt: z.string(),
   chapters: z.array(ChapterSchema),
