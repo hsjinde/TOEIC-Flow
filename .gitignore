@@ -39,6 +39,7 @@ untitled/
 
 # tool artifacts
 .playwright-mcp/
+.stitch/designs/
 
 # impeccable live-mode local session journals (config/design are committed, sessions are not)
 .impeccable/live/sessions/
