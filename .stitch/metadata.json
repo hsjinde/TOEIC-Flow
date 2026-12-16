@@ -1,0 +1,23 @@
+{
+  "projectId": "7649286950939057061",
+  "title": "TOEIC-Flow",
+  "designSystem": {
+    "assetId": "assets/e873b74c2a1e4481b4e851978bffa0ff",
+    "displayName": "Late-Night Subway Reading Lamp",
+    "designMdPath": ".stitch/DESIGN.md"
+  },
+  "screens": [
+    { "slug": "today-mobile", "screenId": "04372534e78c4c9098f9e3bf38bc7606", "title": "今日任務首頁 (Mobile)", "deviceType": "MOBILE", "route": "/" },
+    { "slug": "practice-hub-mobile", "screenId": "d60580e8a74945628f53dc302eece07c", "title": "練習中心 (Mobile)", "deviceType": "MOBILE", "route": "/practice" },
+    { "slug": "grammar-mobile", "screenId": "e7e66939bd07464a98c4362b8f3676f9", "title": "文法練習 · 作答後解析 (Mobile)", "deviceType": "MOBILE", "route": "/practice/grammar" },
+    { "slug": "vocab-mobile", "screenId": "ba1ca175ffa947e589a1850f1a6b3ef8", "title": "單字複習 · 翻卡自測 (Mobile)", "deviceType": "MOBILE", "route": "/practice/vocab" },
+    { "slug": "reading-mobile", "screenId": "f79bf8dbc6874e91873532d801a20965", "title": "閱讀理解 Part 6 (Mobile)", "deviceType": "MOBILE", "route": "/practice/reading" },
+    { "slug": "stats-mobile", "screenId": "78d8389ab69d4b35ab64220afcf56101", "title": "學習統計 (Mobile)", "deviceType": "MOBILE", "route": "/stats" },
+    { "slug": "wrong-mobile", "screenId": "2ab3fe961f2a48c5bd434ff6a272027e", "title": "錯題本 (Mobile)", "deviceType": "MOBILE", "route": "/wrong-questions" },
+    { "slug": "path-mobile", "screenId": "dcdabd98d36b43d5a650caf670c9b421", "title": "學習路徑 (Mobile)", "deviceType": "MOBILE", "route": "/path" },
+    { "slug": "profile-mobile", "screenId": "567969bc3a0a4a349555fbe0f082a43b", "title": "個人設定 (Mobile)", "deviceType": "MOBILE", "route": "/profile" },
+    { "slug": "today-desktop", "screenId": "3ad766c876b9400a9e19267f7308a6d5", "title": "今日任務首頁 (Desktop)", "deviceType": "DESKTOP", "route": "/" },
+    { "slug": "reading-desktop", "screenId": "6b998fa945a0420bbe61b328059d8b8d", "title": "閱讀理解 & 模擬考分欄 (Desktop)", "deviceType": "DESKTOP", "route": "/practice/reading" },
+    { "slug": "stats-desktop", "screenId": "19d27f6fbe7d4e339fe8923d1f8cc32a", "title": "學習統計 Bento (Desktop)", "deviceType": "DESKTOP", "route": "/stats" }
+  ]
+}

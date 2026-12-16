@@ -311,11 +311,13 @@ function GrammarPracticePage() {
           </div>
         </div>
         <div className="shrink-0 text-right">
-          <p className="text-sm font-bold text-[var(--tx)]">
-            {currentIndex + 1} / {questions.length}
+          <p className="font-mono text-sm font-bold tabular-nums text-[var(--tx)]">
+            <span className="text-[var(--pr)]">{currentIndex + 1}</span>
+            <span className="mx-1 text-[var(--fa)]">/</span>
+            {questions.length}
           </p>
           <p className="text-[11px] text-[var(--mu)]">
-            已作答 {answeredCount} · 正確 {correctCount}
+            已答 {answeredCount} · 正確 {correctCount}
           </p>
         </div>
       </div>
@@ -340,20 +342,28 @@ function GrammarPracticePage() {
         ))}
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-start">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:items-start">
         {/* 左欄：題幹與選項 */}
-        <div className="space-y-5">
-          <div className="rounded-2xl border border-[var(--ln)] bg-[var(--sf)] p-5">
+        <div className="space-y-4">
+          <div className="space-y-3 rounded-2xl border border-[var(--ln)] bg-[var(--sf)] p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--mu)]">
+              <span className="rounded-md border border-[var(--ln)] bg-[var(--sf2)] px-2 py-0.5 font-medium">
+                {currentQ.blanks.length > 1 ? `多空格 · ${currentQ.blanks.length} 題` : '文法練習 · 單選題'}
+              </span>
+              <span className="font-mono text-[var(--fa)]">
+                Q.{String(currentIndex + 1).padStart(2, '0')}
+              </span>
+            </div>
             <p className="font-stem text-[var(--tx)]">{currentQ.stem}</p>
           </div>
 
-          <div className="space-y-6">
+          <div className="space-y-5">
             {currentQ.blanks.map((blank, blankIdx) => {
               const userChoice = selectedAnswers[blankIdx]
               const isBlankAnswered = !!userChoice
 
               return (
-                <div key={blankIdx} className="space-y-3">
+                <div key={blankIdx} className="space-y-2.5">
                   {blank.label && (
                     <div className="px-1 text-xs font-semibold text-[var(--pr)]">{blank.label}</div>
                   )}
@@ -375,29 +385,39 @@ function GrammarPracticePage() {
                           variant={variant}
                           onClick={() => handleSelectOption(blankIdx, opt.key)}
                           softDisabled={isBlankAnswered}
-                          className="justify-start px-5 text-left font-option"
+                          className={cn(
+                            'justify-start gap-3 px-4 text-left font-option',
+                            isBlankAnswered && !isCorrect && !isSelected && 'opacity-65'
+                          )}
                         >
-                          <span className="w-6 text-xs font-semibold opacity-70">({opt.key})</span>
+                          <span
+                            className={cn(
+                              'flex h-7 w-7 shrink-0 items-center justify-center rounded-full border font-mono text-xs font-semibold',
+                              isBlankAnswered && isCorrect
+                                ? 'border-[var(--ok)] bg-[var(--ok-sf)] text-[var(--ok)]'
+                                : isBlankAnswered && isSelected && !isCorrect
+                                  ? 'border-[var(--bad)] bg-[var(--bad-sf)] text-[var(--bad)]'
+                                  : 'border-[var(--ln)] bg-[var(--sf2)] text-[var(--mu)]'
+                            )}
+                          >
+                            {opt.key}
+                          </span>
                           <span className="flex-1">{opt.text}</span>
 
                           {isBlankAnswered && isCorrect && (
-                            <span className="flex items-center gap-1 text-xs font-bold">
-                              <Check className="h-3.5 w-3.5" /> 正解
+                            <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[var(--ok)] bg-[var(--ok-sf)] px-2 py-0.5 text-[11px] font-bold">
+                              正解 <Check className="h-3.5 w-3.5" />
                             </span>
                           )}
                           {isBlankAnswered && isSelected && !isCorrect && (
-                            <span className="flex items-center gap-1 text-xs font-bold">
-                              <X className="h-3.5 w-3.5" /> 你的答案
+                            <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[var(--bad)] bg-[var(--bad-sf)] px-2 py-0.5 text-[11px] font-bold">
+                              你的答案 <X className="h-3.5 w-3.5" />
                             </span>
                           )}
-                          {/*
-                            數字鍵只作用在第一組空格，所以第二組以後不能印按鍵提示——
-                            印了等於叫使用者去按一個不會有反應的鍵。
-                          */}
                           {!isBlankAnswered && blankIdx === 0 && (
-                            <span className="hidden rounded border border-[var(--ln)] px-1.5 text-[11px] text-[var(--mu)] lg:inline">
+                            <kbd className="hidden rounded border border-[var(--ln)] bg-[var(--sf2)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--mu)] lg:inline">
                               {idx + 1}
-                            </span>
+                            </kbd>
                           )}
                         </Button>
                       )
@@ -407,90 +427,89 @@ function GrammarPracticePage() {
               )
             })}
           </div>
-
-          <p className="hidden text-[11px] text-[var(--mu)] lg:block">
-            數字鍵 1–4 選答 · 空白鍵下一題
-          </p>
         </div>
 
         {/* 右欄：判定與詳解（桌機常駐，手機接在下方） */}
         <div className="space-y-3 lg:sticky lg:top-20">
-          {/*
-            螢幕閱讀器唯一的結果來源。「正解」「你的答案」寫在選項按鈕裡，而選項作答後
-            會變成 aria-disabled，游標不會自動走過去——沒有這條 live region，非視覺
-            使用者答完一題後得不到任何對錯訊息。
-          */}
           <p role="status" aria-live="polite" className="sr-only">
             {verdict === 'correct' && `答對，正解 ${answerKeys}`}
             {verdict === 'wrong' && `答錯，你選了 ${chosenKeys}，正解 ${answerKeys}`}
           </p>
 
           {verdict && (
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span
-                className={cn(
-                  'rounded-md px-2 py-1 font-bold',
-                  verdict === 'correct'
-                    ? 'bg-[var(--ok-sf)] text-[var(--ok)]'
-                    : 'bg-[var(--bad-sf)] text-[var(--bad)]'
+            <div className="animate-fade-in space-y-3 rounded-2xl border border-[var(--ln)] bg-[var(--sf)] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2">
+                  <span
+                    className={cn(
+                      'rounded-md px-2.5 py-1 font-bold',
+                      verdict === 'correct'
+                        ? 'bg-[var(--ok-sf)] text-[var(--ok)]'
+                        : 'bg-[var(--bad-sf)] text-[var(--bad)]'
+                    )}
+                  >
+                    {verdict === 'correct' ? '答對' : '答錯'}
+                  </span>
+                  <span className="font-mono font-semibold text-[var(--tx)]">
+                    正解 ({answerKeys})
+                  </span>
+                </div>
+                {verdict === 'wrong' && (
+                  <span className="flex items-center gap-1.5 text-[11px] text-[var(--mu)]">
+                    {justFiled ? '已收入錯題本' : '已在錯題本'}
+                    <GraduationDots consecutiveCorrect={0} className="text-xs" />
+                  </span>
                 )}
-              >
-                {verdict === 'correct' ? '答對' : '答錯'}
-              </span>
-              {verdict === 'wrong' && (
-                <span className="flex items-center gap-1.5 text-[var(--mu)]">
-                  {justFiled ? '已加入錯題本' : '錯題本已有這題'} · 連續答對 2 次畢業
-                  <GraduationDots consecutiveCorrect={0} className="text-sm" />
-                </span>
-              )}
-            </div>
-          )}
+              </div>
 
-          {isQuestionAnswered && currentQ.explanation && (
-            <div className="space-y-2">
-              {/*
-                收合狀態下的一行結論。答錯時把整篇詳解推到臉上，只會讓通勤者為了找
-                「下一題」而滑過去；先給結論，要細節再自己展開。
-              */}
-              <p className="text-xs leading-relaxed text-[var(--mu)]">
-                <span className="font-semibold text-[var(--tx)]">正解 ({answerKeys})</span>
-                {' — '}
-                {currentQ.explanation.grammarPoint ?? currentQ.explanation.title}
-              </p>
-              <button
-                type="button"
-                onClick={() => setShowExplanation(!showExplanation)}
-                aria-expanded={showExplanation}
-                className="flex min-h-[44px] items-center gap-1 py-1 text-xs text-[var(--mu)] hover:text-[var(--tx)]"
-              >
-                {showExplanation ? (
-                  <ChevronUp className="h-4 w-4" />
-                ) : (
-                  <ChevronDown className="h-4 w-4" />
-                )}
-                {showExplanation ? '收合詳解' : '看完整詳解'} · {currentQ.explanation.title}
-              </button>
-              {showExplanation && (
-                <ExplanationCard explanation={currentQ.explanation} answerKey={answerKeys} />
+              {currentQ.explanation && (
+                <div className="space-y-2 border-t border-[var(--ln)] pt-3">
+                  <p className="text-[13px] font-medium leading-relaxed text-[var(--tx)]">
+                    {currentQ.explanation.grammarPoint ?? currentQ.explanation.title}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setShowExplanation(!showExplanation)}
+                    aria-expanded={showExplanation}
+                    className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-[var(--ln)] bg-[var(--sf2)] px-3.5 text-xs font-semibold text-[var(--mu)] transition-colors hover:border-[var(--pr-ln)] hover:text-[var(--tx)]"
+                  >
+                    <span className="truncate">
+                      {showExplanation ? '收合完整詳解' : '展開完整詳解'} · {currentQ.explanation.title}
+                    </span>
+                    {showExplanation ? (
+                      <ChevronUp className="h-4 w-4 shrink-0" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4 shrink-0" />
+                    )}
+                  </button>
+                  {showExplanation && (
+                    <ExplanationCard explanation={currentQ.explanation} answerKey={answerKeys} />
+                  )}
+                </div>
               )}
             </div>
           )}
 
           {!isQuestionAnswered && (
-            <p className="hidden rounded-2xl border border-dashed border-[var(--ln)] px-4 py-6 text-center text-xs text-[var(--mu)] lg:block">
-              作答後這裡會顯示判定與完整詳解
-            </p>
+            <div className="hidden space-y-2 rounded-2xl border border-dashed border-[var(--ln)] bg-[var(--sf)]/40 px-5 py-8 text-center lg:block">
+              <p className="text-xs font-medium text-[var(--mu)]">
+                作答後立即顯示判定與逐選項詳解
+              </p>
+              <p className="font-mono text-[11px] text-[var(--fa)]">
+                數字鍵 1–4 選答 · Space 下一題
+              </p>
+            </div>
           )}
 
-          {/*
-            手機把「下一題」固定在拇指區，詳解再長也不會把主要動作推出視窗；桌機回到
-            文件流，因為右欄本來就是 sticky 的。
-          */}
           {isQuestionAnswered && (
             <div className="sticky bottom-[var(--nav-h)] z-30 -mx-4 mt-1 border-t border-[var(--ln)] bg-[var(--bg)]/95 px-4 pb-3 pt-3 backdrop-blur-md lg:static lg:z-auto lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
               <Button variant="primary" onClick={handleNext}>
-                {currentIndex + 1 < questions.length ? '下一題' : '看本回結果'}
-                <span className="hidden text-xs opacity-70 lg:inline">SPACE</span>
+                {currentIndex + 1 < questions.length
+                  ? `下一題 (${currentIndex + 2} / ${questions.length}) →`
+                  : '看本回結果 →'}
+                <kbd className="ml-1.5 hidden rounded border border-current/25 px-1.5 py-0.5 font-mono text-[10px] opacity-80 lg:inline">
+                  Space
+                </kbd>
               </Button>
             </div>
           )}

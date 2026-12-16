@@ -5,7 +5,13 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { Flag, Grid3x3, X } from 'lucide-react'
 import type { MockExam, Question } from '../../../../scripts/build-content/types'
-import { getMockExams, getQuestionPassage, getQuestionStem } from '../../../lib/content'
+import {
+  getMockDurationMinutes,
+  getMockDurationSeconds,
+  getMockExams,
+  getQuestionPassage,
+  getQuestionStem,
+} from '../../../lib/content'
 import {
   fileWrongQuestions,
   getProfile,
@@ -21,8 +27,6 @@ import { MockReportModal, type MockAnswerRow } from '../../../components/MockRep
 import { useScrollToTopOnChange } from '../../../lib/scroll'
 import { cn } from '../../../lib/utils'
 
-/** 每題配 45 秒，40 題約 30 分鐘，接近 Part 5/6 的實際節奏。 */
-const SECONDS_PER_QUESTION = 45
 /** 設計 08：最後 5 分鐘才轉為主色細線提示。 */
 const URGENT_THRESHOLD_SECONDS = 5 * 60
 
@@ -108,7 +112,7 @@ function MockExamPage() {
       }
       sessionStorage.removeItem(STORAGE_KEY_INFLIGHT)
     }
-    setRemaining(count * SECONDS_PER_QUESTION)
+    setRemaining(getMockDurationSeconds(count))
   }, [])
 
   // 作答中把導航收起來，並攔截重新整理／關閉分頁。
@@ -265,7 +269,7 @@ function MockExamPage() {
     setInflight(null)
     if (exam) {
       const count = exam.sections.reduce((a, s) => a + s.questions.length, 0)
-      setRemaining(count * SECONDS_PER_QUESTION)
+      setRemaining(getMockDurationSeconds(count))
     }
   }, [exam])
 
@@ -382,7 +386,7 @@ function MockExamPage() {
           <>
             <p className="text-sm leading-relaxed text-[var(--mu)]">
               {questions.length} 題 · 限時{' '}
-              {Math.round((questions.length * SECONDS_PER_QUESTION) / 60)} 分鐘
+              {getMockDurationMinutes(questions.length)} 分鐘
               <br />
               作答期間不顯示對錯，交卷後一次檢討。
             </p>
@@ -404,13 +408,17 @@ function MockExamPage() {
 
   return (
     /*
-     * 手機把作答區撐滿一屏，讓動作列落到螢幕底部。題幹長度不一，動作列若跟著文字流
-     * 走，「下一題」會在每一題之間上下跳——單手拿著考 30 分鐘，拇指得重新找一次位置。
+     * 手機把作答區撐滿一屏，讓動作列落到螢幕底部；桌機遇到 Part 6/7 有文章時自動擴展為
+     * 左右雙欄（左獨立捲動文章、右題幹與選項），解決原本文章壓在題幹上方的擁擠感。
      */
-    <div className="mx-auto flex min-h-[calc(100dvh-3.5rem)] w-full max-w-2xl flex-col gap-4 lg:min-h-0">
+    <div
+      className={cn(
+        'mx-auto flex min-h-[calc(100dvh-3.5rem)] w-full flex-col gap-4 lg:min-h-0',
+        currentPassage ? 'max-w-2xl lg:max-w-[1120px]' : 'max-w-2xl'
+      )}
+    >
       {/* 計時器：明顯但不焦慮，最後 5 分鐘才轉主色 */}
       <div className="flex items-center gap-2">
-        {/* 導航在考試中被收起來了，離開的出口必須自己提供，而且要帶確認。 */}
         <Link
           href={origin.backHref}
           aria-label="離開模擬考"
@@ -421,10 +429,6 @@ function MockExamPage() {
         >
           <X className="h-5 w-5" />
         </Link>
-        {/*
-          role=timer 搭配 aria-live=off：每秒播報一次剩餘時間會讓螢幕閱讀器整場不停說話。
-          真正需要主動通知的只有進入最後 5 分鐘那一刻，由下面獨立的 live region 說一次。
-        */}
         <span
           role="timer"
           aria-live="off"
@@ -436,14 +440,19 @@ function MockExamPage() {
         >
           {formatClock(remaining)}
         </span>
-        <span className="ml-auto text-sm font-semibold text-[var(--mu)]">
-          {currentIndex + 1} / {questions.length}
+        {currentQ && partOf[currentQ.id] && (
+          <span className="hidden rounded-md border border-[var(--ln)] bg-[var(--sf)] px-2 py-0.5 text-xs font-medium text-[var(--mu)] sm:inline">
+            {partOf[currentQ.id]}
+          </span>
+        )}
+        <span className="ml-auto font-mono text-sm font-semibold tabular-nums text-[var(--mu)]">
+          <span className="text-[var(--tx)]">{currentIndex + 1}</span> / {questions.length}
         </span>
         <button
           type="button"
           onClick={() => setShowGrid((v) => !v)}
           aria-expanded={showGrid}
-          className="flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-lg border border-[var(--ln)] px-3 text-xs font-semibold text-[var(--mu)] hover:text-[var(--tx)]"
+          className="flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-[var(--ln)] bg-[var(--sf)] px-3 text-xs font-semibold text-[var(--mu)] transition-colors hover:border-[var(--pr-ln)] hover:text-[var(--tx)]"
         >
           {showGrid ? <X className="h-3.5 w-3.5" /> : <Grid3x3 className="h-3.5 w-3.5" />}
           題號一覽
@@ -462,7 +471,6 @@ function MockExamPage() {
       >
         {urgent && (
           <div
-            // 每秒跳一格的離散更新不需要補間；1000ms 的補間也超過全站 300ms 上限。
             className="h-full bg-[var(--pr)]"
             style={{ width: `${(remaining / URGENT_THRESHOLD_SECONDS) * 100}%` }}
           />
@@ -471,7 +479,7 @@ function MockExamPage() {
 
       {showGrid && (
         <div className="animate-fade-in rounded-2xl border border-[var(--ln)] bg-[var(--sf)] p-4">
-          <div className="flex flex-wrap gap-1.5">
+          <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-8 lg:grid-cols-10">
             {questions.map((q, i) => (
               <button
                 key={q.id}
@@ -480,7 +488,7 @@ function MockExamPage() {
                 aria-label={`第 ${i + 1} 題${answers[q.id] ? '，已作答' : ''}${marked.has(q.id) ? '，已標記' : ''}`}
                 aria-current={i === currentIndex ? 'true' : undefined}
                 className={cn(
-                  'relative flex h-11 w-11 items-center justify-center rounded-lg border text-xs font-semibold',
+                  'relative flex h-11 w-full items-center justify-center rounded-lg border font-mono text-xs font-semibold',
                   answers[q.id]
                     ? 'border-[var(--pr-ln)] bg-[var(--pr-sf)] text-[var(--pr)]'
                     : 'border-[var(--ln)] text-[var(--mu)]',
@@ -501,143 +509,154 @@ function MockExamPage() {
       )}
 
       {currentQ && currentBlank && (
-        <>
-          {/*
-            Part 6/7 的文章。手機上限 34dvh 並自己捲動，讓題幹與選項一定留在畫面內——
-            整篇 1000 字直接展開的話，作答區會被推到兩個螢幕之外。
-          */}
+        <div
+          className={cn(
+            'flex flex-1 flex-col gap-4',
+            currentPassage && 'lg:grid lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:items-start lg:gap-6'
+          )}
+        >
           {currentPassage && (
-            <div className="flex max-h-[34dvh] flex-col overflow-hidden rounded-2xl border border-[var(--ln)] bg-[var(--sf)] lg:max-h-[42dvh]">
+            <div className="flex max-h-[34dvh] flex-col overflow-hidden rounded-2xl border border-[var(--ln)] bg-[var(--sf)] lg:sticky lg:top-6 lg:max-h-[calc(100dvh-10rem)]">
               {currentPassage.title && (
-                <h2 className="shrink-0 border-b border-[var(--ln)] px-4 py-2.5 text-xs font-bold tracking-wider text-[var(--mu)]">
+                <h2 className="shrink-0 border-b border-[var(--ln)] bg-[var(--sf2)]/50 px-4 py-2.5 text-xs font-bold tracking-wider text-[var(--mu)]">
                   {currentPassage.title}
                 </h2>
               )}
-              {/*
-                走 MarkdownRenderer 而不是純文字：文章裡有 **粗體** 這類標記，直接印
-                會把星號當內文顯示。這裡刻意不用 GlossaryText——考試中不該點一下就有
-                中文釋義。
-              */}
-              <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+              <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
                 <MarkdownRenderer content={currentPassage.passage} />
               </div>
             </div>
           )}
 
-          <div className="rounded-2xl border border-[var(--ln)] bg-[var(--sf)] p-5">
-            <p className="font-stem text-[var(--tx)]">{getQuestionStem(currentQ)}</p>
-          </div>
+          <div className="flex flex-1 flex-col gap-4">
+            <div className="rounded-2xl border border-[var(--ln)] bg-[var(--sf)] p-5">
+              <p className="font-stem text-[var(--tx)]">{getQuestionStem(currentQ)}</p>
+            </div>
 
-          <div className="grid gap-2.5">
-            {currentBlank.options.map((opt, idx) => {
-              const isSelected = answers[currentQ.id] === opt.key
-              return (
+            <div className="grid gap-2.5">
+              {currentBlank.options.map((opt, idx) => {
+                const isSelected = answers[currentQ.id] === opt.key
+                return (
+                  <Button
+                    key={opt.key}
+                    variant="outline"
+                    onClick={() => handleSelect(opt.key)}
+                    className={cn(
+                      'justify-start gap-3 px-4 text-left font-option',
+                      isSelected && 'border-[var(--pr)] bg-[var(--pr-sf)] text-[var(--pr)]'
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        'flex h-7 w-7 shrink-0 items-center justify-center rounded-full border font-mono text-xs font-semibold',
+                        isSelected
+                          ? 'border-[var(--pr)] bg-[var(--pr)] text-[var(--pr-tx)]'
+                          : 'border-[var(--ln)] bg-[var(--sf2)] text-[var(--mu)]'
+                      )}
+                    >
+                      {opt.key}
+                    </span>
+                    <span className="flex-1">{opt.text}</span>
+                    <kbd className="hidden rounded border border-[var(--ln)] bg-[var(--sf2)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--mu)] lg:inline">
+                      {idx + 1}
+                    </kbd>
+                  </Button>
+                )
+              })}
+            </div>
+
+            <div className="mt-auto flex flex-wrap items-center gap-2 pt-2 lg:mt-0 lg:pt-0">
+              <button
+                type="button"
+                onClick={() =>
+                  setMarked((prev) => {
+                    const next = new Set(prev)
+                    if (next.has(currentQ.id)) next.delete(currentQ.id)
+                    else next.add(currentQ.id)
+                    return next
+                  })
+                }
+                aria-pressed={marked.has(currentQ.id)}
+                className={cn(
+                  'flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold transition-colors',
+                  marked.has(currentQ.id)
+                    ? 'border-[var(--pr-ln)] bg-[var(--pr-sf)] text-[var(--pr)]'
+                    : 'border-[var(--ln)] bg-[var(--sf)] text-[var(--mu)] hover:text-[var(--tx)]'
+                )}
+              >
+                <Flag className="h-3.5 w-3.5" />
+                {marked.has(currentQ.id) ? '已標記' : '標記本題'}
+              </button>
+
+              {currentIndex > 0 && (
                 <Button
-                  key={opt.key}
-                  variant="outline"
-                  onClick={() => handleSelect(opt.key)}
-                  className={cn(
-                    'justify-start px-5 text-left font-option',
-                    isSelected && 'border-[var(--pr)] bg-[var(--pr-sf)] text-[var(--pr)]'
-                  )}
+                  variant="secondary"
+                  onClick={() => goTo(currentIndex - 1)}
+                  className="min-h-[44px] w-auto px-4 text-xs"
                 >
-                  <span className="w-6 text-xs font-semibold opacity-70">({opt.key})</span>
-                  <span className="flex-1">{opt.text}</span>
-                  <span className="hidden rounded border border-[var(--ln)] px-1.5 text-[11px] text-[var(--mu)] lg:inline">
-                    {idx + 1}
-                  </span>
+                  上一題
                 </Button>
-              )
-            })}
-          </div>
-
-          <div className="mt-auto flex flex-wrap items-center gap-2 pt-2 lg:mt-0 lg:pt-0">
-            <button
-              type="button"
-              onClick={() =>
-                setMarked((prev) => {
-                  const next = new Set(prev)
-                  if (next.has(currentQ.id)) next.delete(currentQ.id)
-                  else next.add(currentQ.id)
-                  return next
-                })
-              }
-              aria-pressed={marked.has(currentQ.id)}
-              className={cn(
-                'flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors',
-                marked.has(currentQ.id)
-                  ? 'border-[var(--pr-ln)] bg-[var(--pr-sf)] text-[var(--pr)]'
-                  : 'border-[var(--ln)] text-[var(--mu)] hover:text-[var(--tx)]'
               )}
-            >
-              <Flag className="h-3.5 w-3.5" />
-              {marked.has(currentQ.id) ? '已標記' : '標記本題'}
-            </button>
 
-            {/*
-              原本這裡有「略過」與「下一題」兩顆按鈕，onClick 完全一樣——決策點多一個
-              選項卻不多一個結果。未作答就前進本來就是略過，留一顆就好。
-            */}
-            {currentIndex + 1 < questions.length ? (
-              <Button
-                variant="primary"
-                onClick={() => goTo(currentIndex + 1)}
-                className="ml-auto min-h-[44px] w-auto px-5 text-xs"
-              >
-                下一題
-                <span className="hidden opacity-70 lg:inline">SPACE</span>
-              </Button>
-            ) : (
-              <Button
-                variant="primary"
-                onClick={() => setConfirmingSubmit(true)}
-                className="ml-auto min-h-[44px] w-auto px-5 text-xs"
-              >
-                交卷並看結算
-              </Button>
-            )}
-          </div>
-
-          {/*
-            交卷不可撤銷，而未作答的題目一律算錯。原本按下去就直接送出，40 題可以在
-            沒有任何提示的情況下交出 28 題空白。確認層的主要動作刻意是「回去作答」。
-          */}
-          {confirmingSubmit ? (
-            <div
-              role="alertdialog"
-              aria-label="確認交卷"
-              className="animate-fade-in rounded-2xl border border-[var(--pr-ln)] bg-[var(--sf)] p-4"
-            >
-              <p className="text-sm font-bold text-[var(--tx)]">確定要交卷嗎？</p>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--mu)]">
-                {questions.length - answeredCount > 0
-                  ? `尚有 ${questions.length - answeredCount} 題未作答，未作答一律計為答錯。`
-                  : `${questions.length} 題都已作答。`}
-                交卷後無法返回修改。
-              </p>
-              <div className="mt-3 flex flex-col gap-2 sm:flex-row-reverse">
+              {currentIndex + 1 < questions.length ? (
                 <Button
                   variant="primary"
-                  onClick={() => setConfirmingSubmit(false)}
-                  className="text-xs sm:flex-1"
+                  onClick={() => goTo(currentIndex + 1)}
+                  className="ml-auto min-h-[44px] w-auto px-5 text-xs"
                 >
-                  回去作答
+                  下一題 →
+                  <kbd className="ml-1 hidden rounded border border-current/25 px-1 text-[10px] font-mono opacity-80 lg:inline">
+                    Space
+                  </kbd>
                 </Button>
-                <Button variant="secondary" onClick={submit} className="text-xs sm:flex-1">
-                  確認交卷
+              ) : (
+                <Button
+                  variant="primary"
+                  onClick={() => setConfirmingSubmit(true)}
+                  className="ml-auto min-h-[44px] w-auto px-5 text-xs"
+                >
+                  交卷並看結算
                 </Button>
-              </div>
+              )}
             </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setConfirmingSubmit(true)}
-              className="mx-auto min-h-[44px] text-xs text-[var(--mu)] underline-offset-4 hover:underline"
-            >
-              提前交卷（已作答 {answeredCount} 題）
-            </button>
-          )}
-        </>
+
+            {confirmingSubmit ? (
+              <div
+                role="alertdialog"
+                aria-label="確認交卷"
+                className="animate-fade-in rounded-2xl border border-[var(--pr-ln)] bg-[var(--sf)] p-4"
+              >
+                <p className="text-sm font-bold text-[var(--tx)]">確定要交卷嗎？</p>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--mu)]">
+                  {questions.length - answeredCount > 0
+                    ? `尚有 ${questions.length - answeredCount} 題未作答，未作答一律計為答錯。`
+                    : `${questions.length} 題都已作答。`}
+                  交卷後無法返回修改。
+                </p>
+                <div className="mt-3 flex flex-col gap-2 sm:flex-row-reverse">
+                  <Button
+                    variant="primary"
+                    onClick={() => setConfirmingSubmit(false)}
+                    className="text-xs sm:flex-1"
+                  >
+                    回去作答
+                  </Button>
+                  <Button variant="secondary" onClick={submit} className="text-xs sm:flex-1">
+                    確認交卷
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmingSubmit(true)}
+                className="mx-auto min-h-[44px] text-xs text-[var(--mu)] underline-offset-4 hover:underline"
+              >
+                提前交卷（已作答 {answeredCount} 題）
+              </button>
+            )}
+          </div>
+        </div>
       )}
     </div>
   )

@@ -11,6 +11,14 @@ export interface ToeicScoreResult {
   description: string
 }
 
+/** 估分用的單字基準量：掌握這麼多字就算滿分的單字熟練率。 */
+const VOCAB_MASTERY_TARGET = 352
+
+/** 已熟單字數 → estimateToeicScore 的 vocabMasteryRate（0–100）。 */
+export function getVocabMasteryRate(masteredCount: number): number {
+  return Math.min(100, Math.round((masteredCount / VOCAB_MASTERY_TARGET) * 100))
+}
+
 /**
  * Maps weighted accuracy (0-100%) to ETS TOEIC Score (10-990) using official S-curve conversion table
  */

@@ -10,11 +10,14 @@ interface EntryCardProps {
   icon?: React.ReactNode
   /** 標題右邊的即時數字，例如「12 題待複習」。沒有數字就不要硬湊。 */
   badge?: string
-  description: React.ReactNode
+  /** 省略時就是一條單行的入口 */
+  description?: React.ReactNode
   /** 右側動作標籤，例如「開始複習」。省略時只留箭頭。 */
   action?: string
   /** 主色外框：用在「這一區現在最該點的那一張」，一區至多一張。 */
   emphasis?: boolean
+  /** 直式小卡：首頁兩欄並排用，以即時數字（badge）為主角。 */
+  compact?: boolean
 }
 
 /**
@@ -31,7 +34,28 @@ export const EntryCard: React.FC<EntryCardProps> = ({
   description,
   action,
   emphasis,
+  compact,
 }) => {
+  if (compact) {
+    return (
+      <Link
+        href={href}
+        className="flex min-w-0 flex-col gap-2 rounded-2xl border border-[var(--ln)] bg-[var(--sf)] p-3.5 transition-colors hover:border-[var(--pr-ln)] sm:p-4"
+      >
+        <h3 className="flex items-center gap-1.5 text-xs font-medium text-[var(--mu)]">
+          {icon}
+          {title}
+        </h3>
+        <div>
+          {badge && <p className="text-[15px] font-bold text-[var(--tx)]">{badge}</p>}
+          {description && (
+            <p className="mt-0.5 truncate text-[11px] text-[var(--mu)]">{description}</p>
+          )}
+        </div>
+      </Link>
+    )
+  }
+
   return (
     <Link
       href={href}
@@ -43,18 +67,29 @@ export const EntryCard: React.FC<EntryCardProps> = ({
       )}
     >
       <div className="min-w-0 flex-1 overflow-hidden">
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <h3 className="flex shrink-0 items-center gap-1.5 text-[15px] font-semibold text-[var(--tx)]">
             {icon}
             {title}
           </h3>
           {badge && (
-            <span className="truncate text-xs font-bold text-[var(--pr)]">{badge}</span>
+            <span
+              className={cn(
+                'truncate rounded-md border px-2 py-0.5 text-[11px] font-semibold',
+                emphasis
+                  ? 'border-[var(--pr-ln)] bg-[var(--sf)] text-[var(--pr)]'
+                  : 'border-[var(--ln)] bg-[var(--sf2)] text-[var(--mu)]'
+              )}
+            >
+              {badge}
+            </span>
           )}
         </div>
-        <p className="mt-1 line-clamp-2 overflow-hidden break-words text-xs leading-relaxed text-[var(--mu)]">
-          {description}
-        </p>
+        {description && (
+          <p className="mt-1 line-clamp-2 overflow-hidden break-words text-xs leading-relaxed text-[var(--mu)]">
+            {description}
+          </p>
+        )}
       </div>
 
       {action ? (

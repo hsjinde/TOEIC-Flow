@@ -17,6 +17,8 @@ interface SummaryModalProps {
   backLabel?: string
   /** 有值就顯示「再練一輪」，就地重抽，不必先回上一頁再點一次。 */
   onRetry?: () => void
+  /** 可選：顯示額外狀態說明（如「達標 ≥80%」或「今日任務已紀錄」） */
+  statusNote?: string
 }
 
 /**
@@ -30,28 +32,34 @@ export const SummaryModal: React.FC<SummaryModalProps> = ({
   backHref = '/',
   backLabel = '今日任務',
   onRetry,
+  statusNote,
 }) => {
   const percentage = totalCount > 0 ? Math.round((correctCount / totalCount) * 100) : 0
   const missed = wrongCount ?? totalCount - correctCount
+  const achieved = totalCount > 0 && percentage >= 80
 
   return (
-    <div className="flex flex-col items-center gap-4 rounded-2xl border border-[var(--ln)] bg-[var(--sf)] px-6 py-12 text-center">
+    <div className="mx-auto flex w-full max-w-md flex-col items-center gap-5 rounded-2xl border border-[var(--ln)] bg-[var(--sf)] px-6 py-10 text-center">
       {/* 完成是進度，不是判定。綠色只屬於「這一題你答對了」。 */}
       <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[var(--pr-ln)] bg-[var(--pr-sf)] text-[var(--pr)]">
         <Check className="h-7 w-7" />
       </div>
-      <div className="space-y-1">
-        <h2 className="text-lg font-bold text-[var(--tx)]">{title}</h2>
-        <p className="text-sm text-[var(--mu)]">
-          答對 {correctCount} / {totalCount} 題 · {percentage}%
-        </p>
+      <div className="space-y-1.5">
+        <h2 className="text-[19px] font-bold text-[var(--tx)]">{title}</h2>
+        <div className="flex items-baseline justify-center gap-2 font-mono">
+          <span className="text-3xl font-bold tabular-nums text-[var(--tx)]">{percentage}%</span>
+          <span className="text-xs font-medium text-[var(--mu)]">
+            {correctCount} / {totalCount} 題答對
+          </span>
+        </div>
+        {(statusNote || achieved) && (
+          <p className="inline-flex items-center rounded-md border border-[var(--pr-ln)] bg-[var(--pr-sf)] px-2.5 py-0.5 text-xs font-semibold text-[var(--pr)]">
+            {statusNote ?? '本回已達 80% 掌握標準'}
+          </p>
+        )}
       </div>
 
-      <div className="flex w-full max-w-[280px] flex-col gap-2 pt-1">
-        {/*
-          主要動作是「繼續往下」而不是「離開」：練完一輪最常見的下一步是再練一輪，
-          其次才是回原本那一頁。沒有 onRetry 的流程（例如閱讀）維持返回為主要動作。
-        */}
+      <div className="flex w-full max-w-[300px] flex-col gap-2.5 pt-1">
         {onRetry ? (
           <>
             <Button variant="primary" onClick={onRetry}>
@@ -68,8 +76,8 @@ export const SummaryModal: React.FC<SummaryModalProps> = ({
         )}
         {missed > 0 && (
           <Link href="/wrong-questions">
-            <Button variant="outline" className="text-xs">
-              這回錯了 {missed} 題 · 去錯題本
+            <Button variant="secondary" className="text-xs">
+              這回錯了 {missed} 題 · 前往錯題本
             </Button>
           </Link>
         )}

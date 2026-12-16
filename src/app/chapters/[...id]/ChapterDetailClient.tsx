@@ -121,14 +121,38 @@ export default function ChapterDetailClient({ id }: ChapterDetailClientProps) {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,620px)_minmax(0,300px)] lg:justify-center">
         {/* 內文欄：寬度限制在 620px 以維持閱讀行長（設計 15） */}
         <article className="min-w-0 space-y-5">
-          <header>
-            <p className="font-mono text-[11px] font-bold tracking-widest text-[var(--fa)]">
-              CHAPTER {String(getChapterNumber(chapter.id) ?? chapter.order).padStart(2, '0')} ·{' '}
-              {categoryTitle}
-            </p>
-            <h1 className="mt-1 text-2xl font-bold text-[var(--tx)]">
-              {stripOrderPrefix(chapter.title)}
-            </h1>
+          <header className="space-y-3">
+            <div>
+              <p className="font-mono text-[11px] font-bold tracking-widest text-[var(--fa)]">
+                CHAPTER {String(getChapterNumber(chapter.id) ?? chapter.order).padStart(2, '0')} ·{' '}
+                {categoryTitle}
+              </p>
+              <h1 className="mt-1 text-[19px] font-bold text-[var(--tx)] sm:text-xl">
+                {stripOrderPrefix(chapter.title)}
+              </h1>
+            </div>
+
+            {/* 手機頂部快捷列：不必滑完整篇長文就能看到本章進度並開練 */}
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--ln)] bg-[var(--sf)] p-3 lg:hidden">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--tx)]">
+                  <span>{mastery ? `正確率 ${mastery.accuracyRate}%` : '尚未練習'}</span>
+                  {achieved && (
+                    <span className="inline-flex items-center gap-0.5 rounded-md bg-[var(--pr-sf)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--pr)]">
+                      <CheckCircle2 className="h-3 w-3" /> 已達標
+                    </span>
+                  )}
+                </div>
+                <p className="mt-0.5 text-[11px] text-[var(--mu)]">
+                  共 {questionCount} 題 · 單輪 ≥80% 達標
+                </p>
+              </div>
+              <Link href={practiceHref} className="shrink-0">
+                <Button variant="primary" className="min-h-[40px] w-auto px-3.5 text-xs">
+                  <Sparkles className="h-3.5 w-3.5" /> 練這章
+                </Button>
+              </Link>
+            </div>
           </header>
 
           {/*

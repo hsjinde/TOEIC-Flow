@@ -59,8 +59,10 @@ export const BottomNav: React.FC = () => {
               className={cn(
                 // DESIGN.md 的 nav-item 就是 44px；先前 min-h-44 再加 py-1 實際長成 48，
                 // 導航整條比 --nav-h 高 4px，所有靠它定位的 sticky 元件都被吃掉一截。
-                'flex h-11 flex-col items-center justify-center gap-0.5 rounded-xl px-3 text-xs font-medium transition-all duration-200',
-                isActive ? 'font-bold text-[var(--pr)]' : 'text-[var(--fa)] hover:text-[var(--tx)]'
+                'flex h-11 min-w-[60px] flex-col items-center justify-center gap-0.5 rounded-xl px-3 text-[11px] font-medium transition-colors duration-200',
+                isActive
+                  ? 'bg-[var(--pr-sf)] font-bold text-[var(--pr)]'
+                  : 'text-[var(--fa)] hover:text-[var(--tx)]'
               )}
             >
               <Icon className={cn('h-5 w-5', isActive && 'scale-110')} />
