@@ -61,6 +61,8 @@ export default function ChaptersPage() {
   const [pathProgress, setPathProgress] = useState<PathProgress | null>(null)
   const [query, setQuery] = useState('')
   const [onlyUnachieved, setOnlyUnachieved] = useState(false)
+  /** 篩選中預設全部展開，使用者收起的另外記，才不會動到篩選前的展開狀態。 */
+  const [filterCollapsed, setFilterCollapsed] = useState<Set<string>>(new Set())
 
   useEffect(() => {
     const cats = getCategories()
@@ -99,18 +101,21 @@ export default function ChaptersPage() {
       ? Math.round((totalCompletedChapters / totalChapters) * 100)
       : null
 
+  const normalizedQuery = query.trim().toLowerCase()
+  const isFiltering = !!normalizedQuery || onlyUnachieved
+
   const toggle = (id: string) =>
-    setExpanded((prev) => {
+    (isFiltering ? setFilterCollapsed : setExpanded)((prev) => {
       const next = new Set(prev)
       if (next.has(id)) next.delete(id)
       else next.add(id)
       return next
     })
 
-  const normalizedQuery = query.trim().toLowerCase()
+  // 篩選只決定列出哪些章；大類的章數與完成率一律用完整的 cat 計算。
   const filteredCategories = categories
     .map((cat) => {
-      const chapters = cat.chapters.filter((chap) => {
+      const visibleChapters = cat.chapters.filter((chap) => {
         if (onlyUnachieved && isChapterAchieved(chap.id, achievements)) return false
         if (!normalizedQuery) return true
         return (
@@ -118,9 +123,9 @@ export default function ChaptersPage() {
           cat.title.toLowerCase().includes(normalizedQuery)
         )
       })
-      return { ...cat, chapters }
+      return { cat, visibleChapters }
     })
-    .filter((cat) => cat.chapters.length > 0)
+    .filter(({ visibleChapters }) => visibleChapters.length > 0)
 
   return (
     <div className="flex flex-col gap-4">
@@ -165,7 +170,10 @@ export default function ChaptersPage() {
           <input
             type="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value)
+              setFilterCollapsed(new Set())
+            }}
             placeholder="搜尋章節名稱或主題…"
             aria-label="搜尋文法章節"
             className="min-h-[44px] w-full rounded-2xl border border-[var(--ln)] bg-[var(--sf2)] py-2 pl-10 pr-4 text-sm text-[var(--tx)] placeholder:text-[var(--fa)] focus:border-[var(--pr)]"
@@ -173,7 +181,10 @@ export default function ChaptersPage() {
         </div>
         <button
           type="button"
-          onClick={() => setOnlyUnachieved((v) => !v)}
+          onClick={() => {
+            setOnlyUnachieved((v) => !v)
+            setFilterCollapsed(new Set())
+          }}
           aria-pressed={onlyUnachieved}
           className={cn(
             'min-h-[44px] shrink-0 rounded-2xl border px-4 text-xs font-semibold transition-colors',
@@ -192,8 +203,8 @@ export default function ChaptersPage() {
         </div>
       ) : (
         <div className="space-y-2.5">
-          {filteredCategories.map((cat) => {
-            const isOpen = !!normalizedQuery || onlyUnachieved || expanded.has(cat.id)
+          {filteredCategories.map(({ cat, visibleChapters }) => {
+            const isOpen = isFiltering ? !filterCollapsed.has(cat.id) : expanded.has(cat.id)
             const { rate } = categoryCompletion(cat, mastery, achievements)
 
             return (
@@ -236,7 +247,7 @@ export default function ChaptersPage() {
 
               {isOpen && (
                 <ul className="animate-fade-in border-t border-[var(--ln)]">
-                  {cat.chapters.map((chap) => {
+                  {visibleChapters.map((chap) => {
                     const m = mastery[chap.id]
                     const chapQCount = getGrammarQuestionsByChapter(chap.id).length
                     const uniqueDone = m?.uniqueAnsweredCount ?? 0

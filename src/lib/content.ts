@@ -166,6 +166,15 @@ export function getMockExams(): MockExam[] {
   return mocks
 }
 
+/** 模擬考時限（秒）。考試頁計時與各頁文案都從這裡算，不要另外寫死分鐘數。 */
+export function getMockDurationSeconds(questionCount: number): number {
+  return questionCount * 45
+}
+
+export function getMockDurationMinutes(questionCount: number): number {
+  return Math.round(getMockDurationSeconds(questionCount) / 60)
+}
+
 export function getChapters(): Chapter[] {
   return chapters
 }

@@ -107,7 +107,10 @@ export default function WrongQuestionsPage() {
   if (!items) return <WrongSkeleton />
 
   const pending = items.filter((i) => i.record.consecutiveCorrect < 2)
-  const reviewIds = (checked.size > 0 ? [...checked] : visible.map((i) => i.record.questionId))
+  const listed = takePage(visible, page)
+  // 批次動作只認畫面上列出的勾選：被篩選收起來的題目不能在使用者看不到時一起被移出。
+  const selectedIds = listed.map((i) => i.record.questionId).filter((id) => checked.has(id))
+  const reviewIds = selectedIds.length > 0 ? selectedIds : visible.map((i) => i.record.questionId)
 
   const toggleCheck = (id: string) => {
     setChecked((prev) => {
@@ -119,8 +122,8 @@ export default function WrongQuestionsPage() {
   }
 
   const handleRemove = () => {
-    if (checked.size === 0) return
-    removeWrongQuestions([...checked])
+    if (selectedIds.length === 0) return
+    removeWrongQuestions(selectedIds)
     reload()
   }
 
@@ -175,7 +178,7 @@ export default function WrongQuestionsPage() {
         {/* 清單：移除內層雙欄網格，確保英文題幹在桌機左欄寬敞好讀 */}
         <div className="space-y-2.5">
           <div className="space-y-2.5">
-            {takePage(visible, page).map((item) => {
+            {listed.map((item) => {
               const questionId = item.record.questionId
               const graduated = item.record.consecutiveCorrect >= 2
               const isSelected = selected?.record.questionId === questionId
@@ -248,22 +251,22 @@ export default function WrongQuestionsPage() {
             })}
           </div>
 
-          {takePage(visible, page).length < visible.length && (
+          {listed.length < visible.length && (
             <button
               type="button"
               onClick={() => setPage((p) => p + 1)}
               className="min-h-11 w-full rounded-2xl border border-[var(--ln)] text-xs font-semibold text-[var(--mu)] hover:bg-[var(--sf2)]"
             >
-              顯示更多（還有 {visible.length - takePage(visible, page).length} 筆）
+              顯示更多（還有 {visible.length - listed.length} 筆）
             </button>
           )}
 
           {/* 批次動作 */}
           <div className="sticky bottom-[calc(var(--nav-h)+0.5rem)] z-10 flex items-center gap-2 rounded-2xl border border-[var(--ln)] bg-[var(--sf)] p-3 lg:bottom-4">
             <span className="flex-1 text-xs text-[var(--mu)]">
-              {checked.size > 0 ? `已選 ${checked.size} 題` : `共 ${visible.length} 題`}
+              {selectedIds.length > 0 ? `已選 ${selectedIds.length} 題` : `共 ${visible.length} 題`}
             </span>
-            {checked.size > 0 && (
+            {selectedIds.length > 0 && (
               <button
                 type="button"
                 onClick={handleRemove}
@@ -278,7 +281,7 @@ export default function WrongQuestionsPage() {
             >
               <Button variant="primary" className="min-h-[36px] w-auto px-4 py-2 text-xs">
                 <RotateCcw className="h-3.5 w-3.5" />
-                {checked.size > 0 ? '複習選取的題目' : `全部開始複習 ${reviewIds.length} 題`}
+                {selectedIds.length > 0 ? '複習選取的題目' : `全部開始複習 ${reviewIds.length} 題`}
               </Button>
             </Link>
           </div>

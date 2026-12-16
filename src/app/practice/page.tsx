@@ -16,6 +16,7 @@ import {
 import {
   getCategories,
   getFormulaCards,
+  getMockDurationMinutes,
   getMockExams,
   getVocabItems,
 } from '../../lib/content'
@@ -280,16 +281,16 @@ export default function PracticeHubPage() {
           <EntryCard
             href="/vocab-review"
             title="單字複習本"
-            badge={snap.weakVocabCount > 0 ? `${snap.weakVocabCount} 字到期` : `全庫 ${snap.totalVocabCount} 字`}
+            badge={snap.weakVocabCount > 0 ? `${snap.weakVocabCount} 個字要加強` : `全庫 ${snap.totalVocabCount} 字`}
             description={
               snap.weakVocabCount > 0
-                ? '常錯與 SRS 到期單字優先排序複習。'
-                : '目前沒有到期字，可隨時翻閱全庫單字。'
+                ? '常錯、到期與不熟的字，最弱的排前面。'
+                : '目前沒有要加強的字，可隨時翻閱全庫單字。'
             }
           />
           <EntryCard
             href="/practice/formulas?from=practice"
-            title="秒殺公式速查卡"
+            title="章節速查卡"
             icon={<Zap className="h-3.5 w-3.5 text-[var(--pr)]" />}
             badge={`${snap.formulaCardCount} 張`}
             description="考前快速翻閱決策樹與句型總表。"
@@ -317,7 +318,7 @@ export default function PracticeHubPage() {
             <p className="text-xs leading-relaxed text-[var(--mu)]">
               {snap.mockQuestionCount > 0 ? (
                 <>
-                  {snap.mockQuestionCount} 題 · 限時 30 分鐘
+                  {snap.mockQuestionCount} 題 · 限時 {getMockDurationMinutes(snap.mockQuestionCount)} 分鐘
                   {snap.lastMockScore !== null && (
                     <>
                       {' · 上次估分 '}

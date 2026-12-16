@@ -20,7 +20,7 @@ import {
   type VocabStatus,
 } from '../../lib/storage'
 import { getCategories, getVocabById } from '../../lib/content'
-import { estimateToeicScore } from '../../lib/toeicScore'
+import { estimateToeicScore, getVocabMasteryRate } from '../../lib/toeicScore'
 import { RadarChart, type RadarAxis } from '../../components/RadarChart'
 import { PracticeCalendar } from '../../components/PracticeCalendar'
 import { WeaknessCards } from '../../components/WeaknessCards'
@@ -157,8 +157,7 @@ export default function StatsPage() {
   const scoreData = estimateToeicScore({
     totalAnswered: snap.totalAnswered,
     overallAccuracy,
-    vocabMasteryRate:
-      snap.vocabCount > 0 ? Math.min(100, Math.round((snap.vocabCount / 352) * 100)) : 0,
+    vocabMasteryRate: getVocabMasteryRate(snap.vocabCount),
   })
 
   const statByCategory = new Map(snap.stats.map((s) => [s.categoryId, s]))

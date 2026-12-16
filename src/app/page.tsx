@@ -18,13 +18,13 @@ import {
   type DailyProgress,
 } from '../lib/storage'
 import { getCategoryLabel, getFormulaCards, getVocabById } from '../lib/content'
-import { estimateToeicScore } from '../lib/toeicScore'
+import { estimateToeicScore, getVocabMasteryRate } from '../lib/toeicScore'
 import { ProgressRing } from '../components/ui/ProgressRing'
 import { DailyTaskCard } from '../components/DailyTaskCard'
 import { PracticeCalendar } from '../components/PracticeCalendar'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { Button } from '../components/ui/Button'
-import { GraduationDots } from '../components/GraduationDots'
+import { EntryCard } from '../components/EntryCard'
 
 /** 設計 01：15 分鐘 ≒ 單字 10 個＋文法 5 題＋閱讀 1 篇。 */
 const TASKS = [
@@ -76,9 +76,10 @@ interface HomeSnapshot {
 }
 
 function buildSnapshot(): HomeSnapshot {
-  const wrongList = getWrongQuestionList()
+  // 已畢業的題目還留在本子裡，但不算「待複習」，題數與分類預覽都要排除。
+  const pendingWrong = getWrongQuestionList().filter((w) => w.consecutiveCorrect < 2)
   const byCategory: Record<string, number> = {}
-  for (const w of wrongList) byCategory[w.categoryId] = (byCategory[w.categoryId] ?? 0) + 1
+  for (const w of pendingWrong) byCategory[w.categoryId] = (byCategory[w.categoryId] ?? 0) + 1
 
   const stats = getCategoryStats()
   const profile = getProfile()
@@ -86,7 +87,7 @@ function buildSnapshot(): HomeSnapshot {
 
   return {
     progress: getDailyProgress(),
-    wrongCount: wrongList.filter((w) => w.consecutiveCorrect < 2).length,
+    wrongCount: pendingWrong.length,
     wrongPreview: Object.entries(byCategory)
       .map(([categoryId, count]) => ({ categoryId, count }))
       .sort((a, b) => b.count - a.count)
@@ -157,7 +158,11 @@ export default function HomePage() {
 
   const overallAccuracy =
     snap.totalAnswered > 0 ? Math.round((snap.totalCorrect / snap.totalAnswered) * 100) : 0
-  const scoreData = estimateToeicScore({ totalAnswered: snap.totalAnswered, overallAccuracy })
+  const scoreData = estimateToeicScore({
+    totalAnswered: snap.totalAnswered,
+    overallAccuracy,
+    vocabMasteryRate: getVocabMasteryRate(snap.vocabCount),
+  })
 
   return (
     <div className="flex flex-col gap-5">
@@ -264,64 +269,39 @@ export default function HomePage() {
           {/* 精簡雙欄複習快捷列（錯題本 + 單字複習本），縮短手機首屏捲動 */}
           {(snap.wrongCount > 0 || snap.weakVocabCount > 0) && (
             <section className="grid grid-cols-2 gap-2.5">
-              <Link
+              <EntryCard
+                compact
                 href="/wrong-questions"
-                className="flex flex-col justify-between gap-2 rounded-2xl border border-[var(--ln)] bg-[var(--sf)] p-3.5 transition-colors hover:border-[var(--pr-ln)] sm:p-4"
-              >
-                <div className="flex items-center justify-between gap-1.5">
-                  <span className="text-xs font-medium text-[var(--mu)]">錯題本</span>
-                  <GraduationDots consecutiveCorrect={snap.wrongCount > 0 ? 1 : 2} className="text-[10px]" />
-                </div>
-                <div>
-                  <p className="text-[15px] font-bold text-[var(--tx)]">
-                    {snap.wrongCount > 0 ? `${snap.wrongCount} 題待複習` : '目前清空'}
-                  </p>
-                  <p className="mt-0.5 truncate text-[11px] text-[var(--mu)]">
-                    {snap.wrongPreview[0]
-                      ? `${getCategoryLabel(snap.wrongPreview[0].categoryId)} ${snap.wrongPreview[0].count} 題`
-                      : '連對 2 次畢業'}
-                  </p>
-                </div>
-              </Link>
-
-              <Link
+                title="錯題本"
+                badge={snap.wrongCount > 0 ? `${snap.wrongCount} 題待複習` : '目前清空'}
+                description={
+                  snap.wrongPreview[0]
+                    ? `${getCategoryLabel(snap.wrongPreview[0].categoryId)} ${snap.wrongPreview[0].count} 題`
+                    : '連對 2 次畢業'
+                }
+              />
+              <EntryCard
+                compact
                 href="/vocab-review"
-                className="flex flex-col justify-between gap-2 rounded-2xl border border-[var(--ln)] bg-[var(--sf)] p-3.5 transition-colors hover:border-[var(--pr-ln)] sm:p-4"
-              >
-                <div className="flex items-center justify-between gap-1.5">
-                  <span className="text-xs font-medium text-[var(--mu)]">單字複習本</span>
-                  {snap.weakVocabPreview[0] && (
-                    <span className="max-w-[84px] truncate font-mono text-[11px] text-[var(--mu)]">
-                      {snap.weakVocabPreview[0]}
-                    </span>
-                  )}
-                </div>
-                <div>
-                  <p className="text-[15px] font-bold text-[var(--tx)]">
-                    {snap.weakVocabCount > 0 ? `${snap.weakVocabCount} 字到期` : '進度良好'}
-                  </p>
-                  <p className="mt-0.5 truncate text-[11px] text-[var(--mu)]">
-                    {snap.weakVocabPreview.length > 1
-                      ? snap.weakVocabPreview.slice(0, 2).join(' · ')
-                      : 'SRS 間隔排程'}
-                  </p>
-                </div>
-              </Link>
+                title="單字複習本"
+                badge={snap.weakVocabCount > 0 ? `${snap.weakVocabCount} 個字要加強` : '進度良好'}
+                description={
+                  snap.weakVocabPreview.length > 0
+                    ? snap.weakVocabPreview.slice(0, 2).join(' · ')
+                    : 'SRS 間隔排程'
+                }
+              />
             </section>
           )}
 
           {/* 精簡橫向速查卡與全部練習入口 */}
           <div className="flex flex-col gap-2">
-            <Link
+            <EntryCard
               href="/practice/formulas"
-              className="flex min-h-[52px] items-center justify-between gap-3 rounded-2xl border border-[var(--ln)] bg-[var(--sf)] px-4 py-3 text-sm font-medium text-[var(--tx)] transition-colors hover:border-[var(--pr-ln)]"
-            >
-              <span className="flex min-w-0 items-center gap-2">
-                <Zap className="h-4 w-4 shrink-0 text-[var(--pr)]" />
-                <span className="truncate">章節速查卡 · {snap.formulaCardCount} 張秒殺公式</span>
-              </span>
-              <ChevronRight className="h-4 w-4 shrink-0 text-[var(--mu)]" />
-            </Link>
+              title="章節速查卡"
+              icon={<Zap className="h-3.5 w-3.5 text-[var(--pr)]" />}
+              badge={`${snap.formulaCardCount} 張`}
+            />
 
             <Link
               href="/practice"

@@ -5,7 +5,13 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { Flag, Grid3x3, X } from 'lucide-react'
 import type { MockExam, Question } from '../../../../scripts/build-content/types'
-import { getMockExams, getQuestionPassage, getQuestionStem } from '../../../lib/content'
+import {
+  getMockDurationMinutes,
+  getMockDurationSeconds,
+  getMockExams,
+  getQuestionPassage,
+  getQuestionStem,
+} from '../../../lib/content'
 import {
   fileWrongQuestions,
   getProfile,
@@ -21,8 +27,6 @@ import { MockReportModal, type MockAnswerRow } from '../../../components/MockRep
 import { useScrollToTopOnChange } from '../../../lib/scroll'
 import { cn } from '../../../lib/utils'
 
-/** 每題配 45 秒，40 題約 30 分鐘，接近 Part 5/6 的實際節奏。 */
-const SECONDS_PER_QUESTION = 45
 /** 設計 08：最後 5 分鐘才轉為主色細線提示。 */
 const URGENT_THRESHOLD_SECONDS = 5 * 60
 
@@ -108,7 +112,7 @@ function MockExamPage() {
       }
       sessionStorage.removeItem(STORAGE_KEY_INFLIGHT)
     }
-    setRemaining(count * SECONDS_PER_QUESTION)
+    setRemaining(getMockDurationSeconds(count))
   }, [])
 
   // 作答中把導航收起來，並攔截重新整理／關閉分頁。
@@ -265,7 +269,7 @@ function MockExamPage() {
     setInflight(null)
     if (exam) {
       const count = exam.sections.reduce((a, s) => a + s.questions.length, 0)
-      setRemaining(count * SECONDS_PER_QUESTION)
+      setRemaining(getMockDurationSeconds(count))
     }
   }, [exam])
 
@@ -382,7 +386,7 @@ function MockExamPage() {
           <>
             <p className="text-sm leading-relaxed text-[var(--mu)]">
               {questions.length} 題 · 限時{' '}
-              {Math.round((questions.length * SECONDS_PER_QUESTION) / 60)} 分鐘
+              {getMockDurationMinutes(questions.length)} 分鐘
               <br />
               作答期間不顯示對錯，交卷後一次檢討。
             </p>

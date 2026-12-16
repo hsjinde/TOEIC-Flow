@@ -38,14 +38,17 @@ export const VocabFlashcard: React.FC<VocabFlashcardProps> = ({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
-      const tag = (e.target as HTMLElement | null)?.tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+      const target = e.target as HTMLElement | null
+      if (target?.closest('input, textarea, select')) return
       if (e.code === 'Space') {
+        // Space 是按鈕的原生啟動鍵：焦點在自評鈕、喇叭或模式頁籤上時要留給它們，否則
+        // 鍵盤使用者按不下去。卡片本身也是 button，聚焦時由原生 click 翻面。
+        if (target?.closest('button, a')) return
         e.preventDefault()
-        setIsFlipped((v) => !v)
+        if (!e.repeat) setIsFlipped((v) => !v)
         return
       }
-      if (isFlipped && (e.key === '1' || e.key === '2' || e.key === '3')) {
+      if (isFlipped && !e.repeat && (e.key === '1' || e.key === '2' || e.key === '3')) {
         e.preventDefault()
         onGrade(Number(e.key))
       }

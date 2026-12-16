@@ -11,7 +11,7 @@ import {
   saveProfile,
   type UserProfile,
 } from '../../lib/storage'
-import { estimateToeicScore } from '../../lib/toeicScore'
+import { estimateToeicScore, getVocabMasteryRate } from '../../lib/toeicScore'
 import { Button } from '../../components/ui/Button'
 import { ThemeToggle } from '../../components/ThemeToggle'
 import { cn } from '../../lib/utils'
@@ -68,7 +68,7 @@ export default function ProfilePage() {
       estimateToeicScore({
         totalAnswered: total,
         overallAccuracy: total > 0 ? Math.round((correct / total) * 100) : 0,
-        vocabMasteryRate: vocabCount > 0 ? Math.min(100, Math.round((vocabCount / 352) * 100)) : 0,
+        vocabMasteryRate: getVocabMasteryRate(vocabCount),
       }).score
     )
   }, [user])
