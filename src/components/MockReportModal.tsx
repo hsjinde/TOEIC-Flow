@@ -196,7 +196,7 @@ export const MockReportModal: React.FC<MockReportModalProps> = ({
               <Legend color="var(--fa)" label={`標記 ${markedCount}`} />
             </span>
           </div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-8">
             {rows.map((row, i) => (
               <button
                 key={row.question.id}
@@ -204,8 +204,7 @@ export const MockReportModal: React.FC<MockReportModalProps> = ({
                 onClick={() => setReviewIndex(i)}
                 title={`第 ${i + 1} 題`}
                 className={cn(
-                  // hover:scale 是第四個動效場景，不在允許的三處內；改用邊框回饋。
-                  'relative flex h-11 w-11 items-center justify-center rounded-lg border text-xs font-semibold transition-colors hover:border-[var(--pr)]',
+                  'relative flex h-11 w-full items-center justify-center rounded-lg border font-mono text-xs font-semibold transition-colors hover:border-[var(--pr)]',
                   row.isCorrect
                     ? 'border-[var(--ok)] bg-[var(--ok-sf)] text-[var(--ok)]'
                     : 'border-[var(--bad)] bg-[var(--bad-sf)] text-[var(--bad)]',
@@ -222,20 +221,28 @@ export const MockReportModal: React.FC<MockReportModalProps> = ({
 
           {slowest.length > 0 && slowest[0]!.seconds > 0 && (
             <div className="space-y-1.5 border-t border-[var(--ln)] pt-3">
-              <h3 className="text-xs font-bold text-[var(--tx)]">最花時間的三題</h3>
-              {slowest.map((row) => (
-                <div key={row.question.id} className="flex items-baseline gap-2 text-[11px]">
-                  <span className="shrink-0 font-mono text-[var(--mu)]">
-                    {rows.indexOf(row) + 1}
-                  </span>
-                  <span className="line-clamp-1 flex-1 text-[var(--mu)]">
-                    {row.displayStem ?? row.question.stem}
-                  </span>
-                  <span className="shrink-0 font-mono text-[var(--mu)]">
-                    {Math.floor(row.seconds / 60)}:{String(row.seconds % 60).padStart(2, '0')}
-                  </span>
-                </div>
-              ))}
+              <h3 className="text-xs font-bold text-[var(--tx)]">最花時間的三題（點擊檢討）</h3>
+              {slowest.map((row) => {
+                const idx = rows.indexOf(row)
+                return (
+                  <button
+                    key={row.question.id}
+                    type="button"
+                    onClick={() => setReviewIndex(idx)}
+                    className="flex min-h-[36px] w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-[11px] transition-colors hover:bg-[var(--sf2)]"
+                  >
+                    <span className="shrink-0 rounded bg-[var(--sf2)] px-1.5 py-0.5 font-mono font-semibold text-[var(--tx)]">
+                      #{idx + 1}
+                    </span>
+                    <span className="line-clamp-1 flex-1 text-[var(--mu)]">
+                      {row.displayStem ?? row.question.stem}
+                    </span>
+                    <span className="shrink-0 font-mono font-semibold text-[var(--pr)]">
+                      {Math.floor(row.seconds / 60)}:{String(row.seconds % 60).padStart(2, '0')} →
+                    </span>
+                  </button>
+                )
+              })}
             </div>
           )}
         </section>

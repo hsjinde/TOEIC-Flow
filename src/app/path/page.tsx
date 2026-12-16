@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { CheckCircle2, ChevronDown, ChevronRight, Zap } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, ChevronDown, ChevronRight, Zap } from 'lucide-react'
 import { getChapterById, getChapterNumber, getGrammarQuestionsByChapter } from '../../lib/content'
 import {
   getPathProgress,
@@ -57,15 +57,26 @@ export default function LearningPathPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header>
-        <h1 className="text-xl font-bold text-[var(--tx)]">學習路徑</h1>
-        <p className="mt-1 text-xs leading-relaxed text-[var(--mu)]">
-          {stages.length} 站 · {progress.totalCount} 章 · {totalQuestions} 題
-        </p>
-        <p className="mt-2 text-xs leading-relaxed text-[var(--mu)] max-w-[var(--measure)]">
-          這條路徑<span className="font-semibold text-[var(--tx)]">不照文法章節的編號順序</span>。
-          筆記是按主題歸檔的，方便查；這裡是按「先學會什麼、後面才學得動」重排的，方便學。
-          每一站都寫了它為什麼排在這個位置。
+      <header className="space-y-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Link
+              href="/practice"
+              aria-label="返回練習中心"
+              className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--mu)] hover:bg-[var(--sf2)] lg:hidden"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </Link>
+            <h1 className="text-[19px] font-bold text-[var(--tx)]">學習路徑</h1>
+          </div>
+          <span className="shrink-0 font-mono text-xs font-semibold text-[var(--mu)]">
+            {progress.achievedCount} / {progress.totalCount} 章
+          </span>
+        </div>
+        <p className="max-w-[var(--measure)] text-xs leading-relaxed text-[var(--mu)]">
+          {stages.length} 站 · {totalQuestions} 題 ·{' '}
+          <span className="font-semibold text-[var(--tx)]">依文法依賴順序重排</span>
+          （按主題查詢請見文法章節頁）。
         </p>
       </header>
 
@@ -108,44 +119,19 @@ export default function LearningPathPage() {
           </ol>
         </nav>
 
-        <ol className="flex flex-col">
-          {progress.stages.map((sp, index) => {
+        <ol className="flex flex-col gap-3">
+          {progress.stages.map((sp) => {
             const { stage } = sp
             const isOpen = expanded.has(stage.id)
             const isCurrent = stage.id === progress.currentStageId && progress.next !== null
             const isDone = sp.nextChapterId === null
-            const isLast = index === progress.stages.length - 1
             const questionCount = questionCounts[stage.id] ?? 0
 
             return (
-              <li key={stage.id} id={`stage-${stage.id}`} className="relative pl-10 sm:pl-12">
-                {/* 站點編號與連接線 */}
-                <span
-                  aria-hidden
-                  className={cn(
-                    'absolute left-0 top-3 flex h-7 w-7 items-center justify-center rounded-full border text-[11px] font-bold transition-colors sm:h-8 sm:w-8 sm:text-xs',
-                    isDone
-                      ? 'border-[var(--pr)] bg-[var(--pr)] text-[var(--pr-tx)]'
-                      : isCurrent
-                        ? 'border-[var(--pr)] bg-[var(--pr-sf)] text-[var(--pr)]'
-                        : 'border-[var(--ln)] bg-[var(--sf)] text-[var(--mu)]'
-                  )}
-                >
-                  {stage.order}
-                </span>
-                {!isLast && (
-                  <span
-                    aria-hidden
-                    className={cn(
-                      'absolute left-[13px] top-11 bottom-0 w-px sm:left-4 sm:top-12',
-                      isDone ? 'bg-[var(--pr)]' : 'bg-[var(--ln)]'
-                    )}
-                  />
-                )}
-
+              <li key={stage.id} id={`stage-${stage.id}`}>
                 <section
                   className={cn(
-                    'mb-3 overflow-hidden rounded-2xl border bg-[var(--sf)] transition-colors',
+                    'overflow-hidden rounded-2xl border bg-[var(--sf)] transition-colors',
                     isCurrent ? 'border-[var(--pr-ln)]' : 'border-[var(--ln)]'
                   )}
                 >
@@ -155,35 +141,43 @@ export default function LearningPathPage() {
                     aria-expanded={isOpen}
                     className="flex w-full items-center gap-3 p-4 text-left transition-colors hover:bg-[var(--sf2)]"
                   >
+                    <span
+                      aria-hidden
+                      className={cn(
+                        'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border font-mono text-xs font-bold transition-colors',
+                        isDone
+                          ? 'border-[var(--pr-ln)] bg-[var(--pr-sf)] text-[var(--pr)]'
+                          : isCurrent
+                            ? 'border-[var(--pr)] bg-[var(--pr)] text-[var(--pr-tx)]'
+                            : 'border-[var(--ln)] bg-[var(--sf2)] text-[var(--mu)]'
+                      )}
+                    >
+                      {String(stage.order).padStart(2, '0')}
+                    </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5">
                         <span className="truncate text-sm font-semibold text-[var(--tx)]">
                           {stage.title}
                         </span>
                         {isDone && (
-                          // 完成是進度，用主色；綠色專屬於「這一題答對了」。
                           <CheckCircle2
                             className="h-3.5 w-3.5 shrink-0 text-[var(--pr)]"
                             aria-label="這一站已完成"
                           />
                         )}
                         {isCurrent && (
-                          <span className="shrink-0 rounded-full border border-[var(--pr-ln)] bg-[var(--pr-sf)] px-1.5 py-px text-[10px] font-bold text-[var(--pr)]">
-                            目前
+                          <span className="shrink-0 rounded-md border border-[var(--pr-ln)] bg-[var(--pr-sf)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--pr)]">
+                            進行中
                           </span>
                         )}
                       </span>
                       <span className="mt-0.5 block truncate text-[11px] text-[var(--mu)]">
-                        {stage.subtitle}
-                      </span>
-                      <span className="mt-1.5 block text-[11px] text-[var(--mu)]">
-                        {sp.totalCount} 章 · {questionCount} 題
-                        {sp.hasPracticed ? ` · ${sp.achievedCount}/${sp.totalCount} 完成` : ' · 尚未開始'}
+                        {stage.subtitle} · {sp.achievedCount}/{sp.totalCount} 章 · {questionCount} 題
                       </span>
                     </span>
 
                     {sp.hasPracticed && (
-                      <span className="w-14 shrink-0 sm:w-16">
+                      <span className="hidden w-14 shrink-0 sm:block">
                         <span className="block h-1.5 w-full overflow-hidden rounded-full bg-[var(--sf2)]">
                           <span
                             className="block h-full rounded-full bg-[var(--pr)] transition-all duration-300"
@@ -201,13 +195,13 @@ export default function LearningPathPage() {
 
                   {isOpen && (
                     <div className="animate-fade-in border-t border-[var(--ln)]">
-                      <div className="space-y-2.5 px-4 py-3.5">
+                      <div className="space-y-2 bg-[var(--sf2)]/50 px-4 py-3.5">
                         <p className="text-xs leading-relaxed text-[var(--tx)]">
                           <span className="font-semibold">學完會做到：</span>
                           {stage.goal}
                         </p>
                         <p className="text-xs leading-relaxed text-[var(--mu)]">
-                          <span className="font-semibold text-[var(--fa)]">為什麼排在這裡：</span>
+                          <span className="font-semibold text-[var(--tx)]">為什麼排在這裡：</span>
                           {stage.why}
                         </p>
                       </div>
@@ -227,14 +221,14 @@ export default function LearningPathPage() {
                       <div className="flex flex-wrap items-center gap-2 border-t border-[var(--ln)] px-4 py-3">
                         <Link
                           href={`/practice/grammar?stage=${encodeURIComponent(stage.id)}`}
-                          className="flex min-h-[44px] items-center rounded-lg border border-[var(--pr-ln)] bg-[var(--pr-sf)] px-3 py-1.5 text-xs font-bold text-[var(--pr)] transition-colors hover:border-[var(--pr)]"
+                          className="flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-[var(--pr-ln)] bg-[var(--pr-sf)] px-3.5 py-2 text-xs font-bold text-[var(--pr)] transition-colors hover:border-[var(--pr)] sm:flex-none"
                         >
-                          這一站綜合測驗 {STAGE_QUIZ_COUNT} 題
+                          進行本站 {STAGE_QUIZ_COUNT} 題綜合驗收 →
                         </Link>
                         {stage.extraPractice && (
                           <Link
                             href={stage.extraPractice.href}
-                            className="flex min-h-[44px] items-center px-1 text-xs font-semibold text-[var(--pr)] hover:opacity-80"
+                            className="flex min-h-[44px] items-center px-2 text-xs font-semibold text-[var(--pr)] hover:opacity-80"
                           >
                             {stage.extraPractice.label} →
                           </Link>
@@ -288,28 +282,40 @@ function NextStepCard({
   const chapterNumber = getChapterNumber(chapterId)
 
   return (
-    <section className="rounded-2xl border border-[var(--pr-ln)] bg-[var(--pr-sf)] p-4">
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 className="text-sm font-bold text-[var(--tx)]">下一步</h2>
-        <span className="shrink-0 text-[11px] text-[var(--mu)]">
-          {progress.achievedCount}/{progress.totalCount} 章 · {overallRate}%
+    <section className="space-y-3 rounded-2xl border border-[var(--pr-ln)] bg-[var(--sf)] p-5">
+      <div className="flex items-start justify-between gap-2">
+        <div className="space-y-0.5">
+          <span className="text-[11px] font-semibold text-[var(--pr)]">
+            目前進度 · 第 {stage.order} 站
+          </span>
+          <h2 className="text-[16px] font-bold text-[var(--tx)]">{stage.title}</h2>
+        </div>
+        <span className="shrink-0 rounded-md border border-[var(--pr-ln)] bg-[var(--pr-sf)] px-2 py-0.5 font-mono text-xs font-bold text-[var(--pr)]">
+          {overallRate}%
         </span>
       </div>
-      <p className="mt-1.5 text-xs text-[var(--mu)]">
-        第 {stage.order} 站 · {stage.title}
-      </p>
-      <p className="mt-0.5 text-[15px] font-semibold text-[var(--tx)]">
-        {pathChapterTitle(chapterId)}
-      </p>
-      {chapterNumber !== null && (
-        <p className="mt-0.5 text-[11px] text-[var(--fa)]">章節頁的第 {chapterNumber} 章</p>
-      )}
-      <Link
-        href={pathChapterHref(chapterId)}
-        className="mt-3 inline-flex min-h-[44px] items-center rounded-lg bg-[var(--pr)] px-3.5 py-1.5 text-xs font-bold text-[var(--pr-tx)] transition-opacity hover:opacity-90"
-      >
-        開始這一章
-      </Link>
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--sf2)]">
+        <div
+          className="h-full rounded-full bg-[var(--pr)] transition-[width] duration-300"
+          style={{ width: `${Math.max(4, overallRate)}%` }}
+        />
+      </div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-[var(--tx)]">
+            下一步：{pathChapterTitle(chapterId)}
+          </p>
+          {chapterNumber !== null && (
+            <p className="mt-0.5 text-[11px] text-[var(--mu)]">對應文法章節第 {chapterNumber} 章</p>
+          )}
+        </div>
+        <Link
+          href={pathChapterHref(chapterId)}
+          className="inline-flex min-h-[46px] shrink-0 items-center justify-center rounded-[10px] bg-[var(--pr)] px-5 text-xs font-bold text-[var(--pr-tx)] transition-opacity hover:opacity-90"
+        >
+          繼續這一章 →
+        </Link>
+      </div>
     </section>
   )
 }

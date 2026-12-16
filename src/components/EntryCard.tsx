@@ -43,13 +43,22 @@ export const EntryCard: React.FC<EntryCardProps> = ({
       )}
     >
       <div className="min-w-0 flex-1 overflow-hidden">
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <h3 className="flex shrink-0 items-center gap-1.5 text-[15px] font-semibold text-[var(--tx)]">
             {icon}
             {title}
           </h3>
           {badge && (
-            <span className="truncate text-xs font-bold text-[var(--pr)]">{badge}</span>
+            <span
+              className={cn(
+                'truncate rounded-md border px-2 py-0.5 text-[11px] font-semibold',
+                emphasis
+                  ? 'border-[var(--pr-ln)] bg-[var(--sf)] text-[var(--pr)]'
+                  : 'border-[var(--ln)] bg-[var(--sf2)] text-[var(--mu)]'
+              )}
+            >
+              {badge}
+            </span>
           )}
         </div>
         <p className="mt-1 line-clamp-2 overflow-hidden break-words text-xs leading-relaxed text-[var(--mu)]">

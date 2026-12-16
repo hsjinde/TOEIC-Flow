@@ -140,35 +140,59 @@ export default function VocabReviewPage() {
     <div className="flex flex-col gap-4">
       <PageHeader weakCount={weakCount} practiced={rows.length} totalVocab={totalVocab} />
 
-      {/* 四個分組的數量：常錯／待複習／不熟／已熟 */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        {STATUS_ORDER.map((status) => (
-          <StatusTile key={status} status={status} count={counts[status] ?? 0} />
-        ))}
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        <FilterChip
-          label="全部"
-          count={rows.length}
-          active={filter === ALL}
+      {/* 單一可點擊狀態統計切換列（合併原本重複的 4 張統計卡＋濾鏡膠囊，大幅節省首屏空間） */}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        <button
+          type="button"
           onClick={() => setFilter(ALL)}
-        />
-        {STATUS_ORDER.filter((s) => (counts[s] ?? 0) > 0).map((status) => (
-          <FilterChip
-            key={status}
-            label={VOCAB_STATUS_LABELS[status]}
-            count={counts[status] ?? 0}
-            active={filter === status}
-            onClick={() => setFilter(status)}
-          />
-        ))}
+          aria-pressed={filter === ALL}
+          className={cn(
+            'col-span-2 flex items-center justify-between rounded-2xl border p-3.5 text-left transition-colors sm:col-span-1 sm:flex-col sm:items-start sm:justify-between',
+            filter === ALL
+              ? 'border-[var(--pr-ln)] bg-[var(--pr-sf)]'
+              : 'border-[var(--ln)] bg-[var(--sf)] hover:border-[var(--ln2)]'
+          )}
+        >
+          <span className={cn('text-xs font-semibold', filter === ALL ? 'text-[var(--pr)]' : 'text-[var(--mu)]')}>
+            全部
+          </span>
+          <span className="font-mono text-lg font-bold tabular-nums text-[var(--tx)] sm:mt-1">
+            {rows.length}
+          </span>
+          <span className="hidden text-[11px] text-[var(--mu)] sm:block">已練過紀錄</span>
+        </button>
+
+        {STATUS_ORDER.map((status) => {
+          const active = filter === status
+          return (
+            <button
+              key={status}
+              type="button"
+              onClick={() => setFilter(status)}
+              aria-pressed={active}
+              className={cn(
+                'flex flex-col items-start rounded-2xl border p-3.5 text-left transition-colors',
+                active
+                  ? 'border-[var(--pr-ln)] bg-[var(--pr-sf)]'
+                  : 'border-[var(--ln)] bg-[var(--sf)] hover:border-[var(--ln2)]'
+              )}
+            >
+              <span className={cn('text-xs font-semibold', active ? 'text-[var(--pr)]' : 'text-[var(--mu)]')}>
+                {VOCAB_STATUS_LABELS[status]}
+              </span>
+              <span className="mt-1 font-mono text-lg font-bold tabular-nums text-[var(--tx)]">
+                {counts[status] ?? 0}
+              </span>
+              <span className="text-[11px] text-[var(--mu)]">{STATUS_HINTS[status]}</span>
+            </button>
+          )
+        })}
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-start">
-        {/* 清單 */}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-start">
+        {/* 清單：單欄清爽卡片＋右側 sticky 詳情，不再把單字壓成 3 欄碎格 */}
         <div className="space-y-2.5">
-          <div className="space-y-2.5 md:grid md:grid-cols-2 md:gap-3 md:space-y-0 xl:grid-cols-3">
+          <div className="space-y-2.5">
             {takePage(visible, page).map((row) => {
               const { stat, item } = row
               const isSelected = selected?.stat.vocabId === stat.vocabId
@@ -336,16 +360,6 @@ const STATUS_HINTS: Record<VocabStatus, string> = {
   mastered: '時間未到',
 }
 
-function StatusTile({ status, count }: { status: VocabStatus; count: number }) {
-  return (
-    <div className="rounded-2xl border border-[var(--ln)] bg-[var(--sf)] p-3.5">
-      <div className="text-xs text-[var(--mu)]">{VOCAB_STATUS_LABELS[status]}</div>
-      <div className="mt-1 text-lg font-bold text-[var(--tx)]">{count}</div>
-      <div className="text-[11px] text-[var(--fa)]">{STATUS_HINTS[status]}</div>
-    </div>
-  )
-}
-
 /** 單色系統：狀態只用主色與中性色區分，綠／紅留給答題判定。 */
 function StatusBadge({ status }: { status: VocabStatus }) {
   if (status === 'mastered') return null
@@ -360,34 +374,6 @@ function StatusBadge({ status }: { status: VocabStatus }) {
     >
       {VOCAB_STATUS_LABELS[status]}
     </span>
-  )
-}
-
-function FilterChip({
-  label,
-  count,
-  active,
-  onClick,
-}: {
-  label: string
-  count: number
-  active: boolean
-  onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={cn(
-        'min-h-[44px] rounded-full border px-3.5 text-xs font-medium transition-colors',
-        active
-          ? 'border-[var(--pr-ln)] bg-[var(--pr-sf)] font-bold text-[var(--pr)]'
-          : 'border-[var(--ln)] text-[var(--mu)] hover:text-[var(--tx)]'
-      )}
-    >
-      {label} <span className="opacity-70">{count}</span>
-    </button>
   )
 }
 

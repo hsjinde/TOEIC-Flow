@@ -160,19 +160,19 @@ function VocabPracticePage() {
   if (isFinished || !currentItem) {
     const mastered = vocabList.filter((v) => (levels[v.id] ?? 0) >= 2).length
     return (
-      <div className="flex flex-col items-center gap-4 rounded-2xl border border-[var(--ln)] bg-[var(--sf)] px-6 py-12 text-center">
+      <div className="mx-auto flex w-full max-w-md flex-col items-center gap-5 rounded-2xl border border-[var(--ln)] bg-[var(--sf)] px-6 py-10 text-center">
         {/* 完成是「進度」，不是「你答對了」。綠色留給答題判定。 */}
         <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[var(--pr-ln)] bg-[var(--pr-sf)] text-[var(--pr)]">
           <Check className="h-7 w-7" />
         </div>
-        <div className="space-y-1">
-          <h2 className="text-lg font-bold text-[var(--tx)]">{session.title}完成</h2>
-          <p className="text-sm text-[var(--mu)]">
-            {total} 個字 · 其中 {mastered} 個已達熟悉
+        <div className="space-y-1.5">
+          <h2 className="text-[19px] font-bold text-[var(--tx)]">{session.title}完成</h2>
+          <p className="font-mono text-sm text-[var(--mu)]">
+            共 {total} 個字 ·{' '}
+            <span className="font-bold text-[var(--tx)]">{mastered}</span> 個已達熟悉
           </p>
         </div>
-        <div className="flex w-full max-w-[280px] flex-col gap-2 pt-1">
-          {/* 練完最常見的下一步是再來一輪，不是離開。 */}
+        <div className="flex w-full max-w-[300px] flex-col gap-2.5 pt-1">
           <Button variant="primary" onClick={start}>
             <RotateCcw className="h-4 w-4" /> 再練一輪
           </Button>
@@ -185,22 +185,19 @@ function VocabPracticePage() {
   }
 
   return (
-    /*
-     * 手機撐滿一屏。翻卡模式的卡片只有 264px，剩下的半個螢幕是空的，自評三顆按鈕就
-     * 卡在畫面中段——單手拿著時那是最難按到的位置。卡片改成吃掉剩餘高度，按鈕自然
-     * 落到拇指區。
-     */
-    <div className="flex min-h-[calc(100dvh-var(--nav-h)-3.5rem)] flex-col gap-4 lg:min-h-0">
-      <div className="flex items-center justify-between">
+    <div className="mx-auto flex min-h-[calc(100dvh-var(--nav-h)-3.5rem)] w-full max-w-xl flex-col gap-4 lg:min-h-0">
+      <div className="flex items-center justify-between gap-2">
         <Link
           href={session.backHref}
           aria-label={`返回${session.backLabel}`}
-          className="-ml-2 flex h-11 w-11 items-center justify-center rounded-xl text-[var(--mu)] hover:bg-[var(--sf2)]"
+          className="-ml-2 flex min-h-[44px] items-center gap-1.5 rounded-xl px-2 text-xs font-medium text-[var(--mu)] hover:bg-[var(--sf2)] hover:text-[var(--tx)]"
         >
-          <ArrowLeft className="h-5 w-5" />
+          <ArrowLeft className="h-4 w-4" />
+          <span>{session.backLabel}</span>
         </Link>
-        <span className="text-sm font-bold text-[var(--tx)]">
-          {session.title} {currentIndex + 1} / {total}
+        <h1 className="text-sm font-bold text-[var(--tx)]">{session.title}</h1>
+        <span className="rounded-lg border border-[var(--ln)] bg-[var(--sf)] px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-[var(--tx)]">
+          {currentIndex + 1} / {total}
         </span>
       </div>
 

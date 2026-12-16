@@ -171,18 +171,19 @@ function FormulaCardPage() {
   }
 
   return (
-    <div className="flex min-h-[calc(100dvh-var(--nav-h)-3.5rem)] flex-col gap-4 lg:min-h-0">
+    <div className="mx-auto flex min-h-[calc(100dvh-var(--nav-h)-3.5rem)] w-full max-w-xl flex-col gap-4 lg:min-h-0">
       <div className="flex items-center justify-between gap-2">
         <Link
           href={session.backHref}
           aria-label={`返回${session.backLabel}`}
-          className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--mu)] hover:bg-[var(--sf2)]"
+          className="-ml-2 flex min-h-[44px] items-center gap-1.5 rounded-xl px-2 text-xs font-medium text-[var(--mu)] hover:bg-[var(--sf2)] hover:text-[var(--tx)]"
         >
-          <ArrowLeft className="h-5 w-5" />
+          <ArrowLeft className="h-4 w-4" />
+          <span>{session.backLabel}</span>
         </Link>
-        <span className="truncate text-sm font-bold text-[var(--tx)]">
+        <h1 className="truncate rounded-lg border border-[var(--ln)] bg-[var(--sf)] px-3 py-1.5 text-xs font-bold tabular-nums text-[var(--tx)]">
           {session.title} {currentIndex + 1} / {total}
-        </span>
+        </h1>
       </div>
 
       <div className="flex items-center gap-1.5">
@@ -202,18 +203,17 @@ function FormulaCardPage() {
         ))}
       </div>
 
-      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-4">
+      <div className="flex flex-1 flex-col gap-4">
         <FormulaCard card={currentItem} />
 
-        {/* 速查卡不是「猜完就過」的閃卡，看完想細讀就進該章——所以留一個回章節的出口。 */}
         <Link
           href={chapterHref(currentItem.chapterId)}
-          className="text-center text-[11px] font-semibold text-[var(--pr)] hover:opacity-80"
+          className="flex min-h-[44px] items-center justify-center rounded-xl border border-[var(--ln)] bg-[var(--sf)] px-4 text-xs font-semibold text-[var(--pr)] transition-colors hover:border-[var(--pr-ln)] hover:bg-[var(--pr-sf)]"
         >
           看 {getChapterLabel(currentItem.chapterId)} 完整章節 →
         </Link>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-2.5">
           <Button variant="outline" onClick={goBack} disabled={currentIndex === 0}>
             <ArrowLeft className="h-4 w-4" /> 上一張
           </Button>
@@ -221,6 +221,10 @@ function FormulaCardPage() {
             下一張 <ArrowRight className="h-4 w-4" />
           </Button>
         </div>
+
+        <p className="hidden text-center font-mono text-[11px] text-[var(--fa)] lg:block">
+          方向鍵 ← / → 或 Space 切換卡片
+        </p>
       </div>
     </div>
   )

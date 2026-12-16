@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { CheckCircle2, ChevronDown, ChevronRight, ListChecks, Zap } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, ChevronDown, ChevronRight, ListChecks, Search, Zap } from 'lucide-react'
 import {
   getCategories,
   getChapterNumber,
@@ -59,6 +59,8 @@ export default function ChaptersPage() {
   const [achievements, setAchievements] = useState<Record<string, number>>({})
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const [pathProgress, setPathProgress] = useState<PathProgress | null>(null)
+  const [query, setQuery] = useState('')
+  const [onlyUnachieved, setOnlyUnachieved] = useState(false)
 
   useEffect(() => {
     const cats = getCategories()
@@ -105,20 +107,42 @@ export default function ChaptersPage() {
       return next
     })
 
+  const normalizedQuery = query.trim().toLowerCase()
+  const filteredCategories = categories
+    .map((cat) => {
+      const chapters = cat.chapters.filter((chap) => {
+        if (onlyUnachieved && isChapterAchieved(chap.id, achievements)) return false
+        if (!normalizedQuery) return true
+        return (
+          stripOrderPrefix(chap.title).toLowerCase().includes(normalizedQuery) ||
+          cat.title.toLowerCase().includes(normalizedQuery)
+        )
+      })
+      return { ...cat, chapters }
+    })
+    .filter((cat) => cat.chapters.length > 0)
+
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-xl font-bold text-[var(--tx)]">文法章節</h1>
-        <p className="mt-0.5 text-xs text-[var(--mu)]">
-          {categories.length} 大類 · {totalChapters} 章
-          {overallRate !== null && ` · 整體完成率 ${overallRate}%`}
-        </p>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Link
+            href="/practice"
+            aria-label="返回練習中心"
+            className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--mu)] hover:bg-[var(--sf2)] lg:hidden"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Link>
+          <div>
+            <h1 className="text-[19px] font-bold text-[var(--tx)]">文法章節</h1>
+            <p className="mt-0.5 text-xs text-[var(--mu)]">
+              {categories.length} 大類 · {totalChapters} 章
+              {overallRate !== null && ` · 整體達標 ${overallRate}%`}
+            </p>
+          </div>
+        </div>
       </div>
 
-      {/*
-        這一頁是按主題歸檔的（方便查），不是按學習難度排的（方便學）。不知道從哪
-        章開始的人在這裡就會卡住，所以把學習路徑的入口放在清單之前。
-      */}
       <EntryCard
         href="/path"
         title="學習路徑"
@@ -134,16 +158,49 @@ export default function ChaptersPage() {
         }
       />
 
-      <div className="space-y-2.5 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
-        {categories.map((cat) => {
-          const isOpen = expanded.has(cat.id)
-          const { rate } = categoryCompletion(cat, mastery, achievements)
+      {/* 搜尋與只看未達標篩選 */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--mu)]" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="搜尋章節名稱或主題…"
+            aria-label="搜尋文法章節"
+            className="min-h-[44px] w-full rounded-2xl border border-[var(--ln)] bg-[var(--sf2)] py-2 pl-10 pr-4 text-sm text-[var(--tx)] placeholder:text-[var(--fa)] focus:border-[var(--pr)]"
+          />
+        </div>
+        <button
+          type="button"
+          onClick={() => setOnlyUnachieved((v) => !v)}
+          aria-pressed={onlyUnachieved}
+          className={cn(
+            'min-h-[44px] shrink-0 rounded-2xl border px-4 text-xs font-semibold transition-colors',
+            onlyUnachieved
+              ? 'border-[var(--pr-ln)] bg-[var(--pr-sf)] text-[var(--pr)]'
+              : 'border-[var(--ln)] bg-[var(--sf)] text-[var(--mu)] hover:text-[var(--tx)]'
+          )}
+        >
+          只看未達標
+        </button>
+      </div>
 
-          return (
-            <section
-              key={cat.id}
-              className="overflow-hidden rounded-2xl border border-[var(--ln)] bg-[var(--sf)] lg:self-start"
-            >
+      {filteredCategories.length === 0 ? (
+        <div className="rounded-2xl border border-[var(--ln)] bg-[var(--sf)] px-6 py-10 text-center text-xs text-[var(--mu)]">
+          找不到符合條件的章節，試試其他關鍵字或關閉篩選。
+        </div>
+      ) : (
+        <div className="space-y-2.5">
+          {filteredCategories.map((cat) => {
+            const isOpen = !!normalizedQuery || onlyUnachieved || expanded.has(cat.id)
+            const { rate } = categoryCompletion(cat, mastery, achievements)
+
+            return (
+              <section
+                key={cat.id}
+                className="overflow-hidden rounded-2xl border border-[var(--ln)] bg-[var(--sf)]"
+              >
               <button
                 type="button"
                 onClick={() => toggle(cat.id)}
@@ -245,7 +302,8 @@ export default function ChaptersPage() {
             </section>
           )
         })}
-      </div>
+        </div>
+      )}
     </div>
   )
 }

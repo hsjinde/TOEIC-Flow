@@ -2,13 +2,14 @@
 
 import React, { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
-import { Sparkles, LogIn, UserPlus, Lock, Mail, User as UserIcon, AlertCircle } from 'lucide-react'
+import { Sparkles, LogIn, UserPlus, Lock, Mail, User as UserIcon, AlertCircle, Eye, EyeOff } from 'lucide-react'
 
 export function AuthModal() {
   const { login, register } = useAuth()
   const [isLogin, setIsLogin] = useState(true)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [nickname, setNickname] = useState('')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -137,13 +138,21 @@ export function AuthModal() {
               <Lock className="w-4 h-4 absolute left-3.5 top-3.5 text-[var(--mu)]" />
               <input
                 id="auth-password"
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 required
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-2xl border border-[var(--ln)] bg-[var(--sf2)] min-h-[44px] py-2.5 pl-10 pr-4 text-sm text-[var(--tx)] focus:border-[var(--pr)]"
+                className="w-full rounded-2xl border border-[var(--ln)] bg-[var(--sf2)] min-h-[44px] py-2.5 pl-10 pr-12 text-sm text-[var(--tx)] focus:border-[var(--pr)]"
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? '隱藏密碼' : '顯示密碼'}
+                className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-xl text-[var(--mu)] transition-colors hover:text-[var(--tx)]"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
             </div>
           </div>
 

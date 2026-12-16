@@ -58,13 +58,14 @@ export default function WrongQuestionsPage() {
   const isDesktop = useIsDesktop()
   const [items, setItems] = useState<WrongItem[] | null>(null)
   const [filter, setFilter] = useState<string>(ALL)
+  const [hideGraduated, setHideGraduated] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [checked, setChecked] = useState<Set<string>>(new Set())
   const [page, setPage] = useState(1)
 
   useEffect(() => {
     setPage(1)
-  }, [filter])
+  }, [filter, hideGraduated])
 
   const reload = useCallback(() => {
     const next = toItems(getWrongQuestionList())
@@ -87,8 +88,13 @@ export default function WrongQuestionsPage() {
   }, [items])
 
   const visible = useMemo(
-    () => (items ?? []).filter((i) => filter === ALL || i.record.categoryId === filter),
-    [items, filter]
+    () =>
+      (items ?? []).filter(
+        (i) =>
+          (filter === ALL || i.record.categoryId === filter) &&
+          (!hideGraduated || i.record.consecutiveCorrect < 2)
+      ),
+    [items, filter, hideGraduated]
   )
 
   const openItem = useMemo(
@@ -137,10 +143,15 @@ export default function WrongQuestionsPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader count={pending.length} />
+      <PageHeader
+        count={pending.length}
+        hasGraduated={items.length > pending.length}
+        hideGraduated={hideGraduated}
+        onToggleHideGraduated={() => setHideGraduated((v) => !v)}
+      />
 
       {/* 分類篩選 */}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex gap-2 overflow-x-auto pb-1">
         <FilterChip
           label="全部"
           count={items.length}
@@ -160,10 +171,10 @@ export default function WrongQuestionsPage() {
           ))}
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-start">
-        {/* 清單 */}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-start">
+        {/* 清單：移除內層雙欄網格，確保英文題幹在桌機左欄寬敞好讀 */}
         <div className="space-y-2.5">
-          <div className="space-y-2.5 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
+          <div className="space-y-2.5">
             {takePage(visible, page).map((item) => {
               const questionId = item.record.questionId
               const graduated = item.record.consecutiveCorrect >= 2
@@ -256,9 +267,9 @@ export default function WrongQuestionsPage() {
               <button
                 type="button"
                 onClick={handleRemove}
-                className="flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--ln2)] px-3 text-xs font-semibold text-[var(--mu)] transition-colors hover:text-[var(--bad)]"
+                className="flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--ln2)] px-3 text-xs font-semibold text-[var(--mu)] transition-colors hover:bg-[var(--sf2)] hover:text-[var(--tx)]"
               >
-                <Trash2 className="h-3.5 w-3.5" /> 移出錯題本
+                <Trash2 className="h-3.5 w-3.5" /> 移出
               </button>
             )}
             <Link
@@ -306,27 +317,49 @@ function InlinePanel({ id, children }: { id: string; children: React.ReactNode }
   )
 }
 
-function PageHeader({ count }: { count: number }) {
+function PageHeader({
+  count,
+  hasGraduated,
+  hideGraduated,
+  onToggleHideGraduated,
+}: {
+  count: number
+  hasGraduated?: boolean
+  hideGraduated?: boolean
+  onToggleHideGraduated?: () => void
+}) {
   return (
-    <div className="flex items-center justify-between">
-      <div className="flex items-center gap-2">
-        {/*
-          返回鍵指向練習中心而不是首頁：底部 tab 上這一頁亮的是「練習」，返回鍵把人
-          送去「今日」就跟導航自己說的話矛盾了。從首頁的錯題卡進來的人按瀏覽器上一頁
-          一樣回得去首頁。
-        */}
-        <Link
-          href="/practice"
-          aria-label="返回練習中心"
-          className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--mu)] hover:bg-[var(--sf2)] lg:hidden"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </Link>
-        <h1 className="text-xl font-bold text-[var(--tx)]">錯題本</h1>
+    <div className="space-y-1">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Link
+            href="/practice"
+            aria-label="返回練習中心"
+            className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--mu)] hover:bg-[var(--sf2)] lg:hidden"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Link>
+          <h1 className="text-[19px] font-bold text-[var(--tx)]">錯題本</h1>
+        </div>
+        {hasGraduated && onToggleHideGraduated && (
+          <button
+            type="button"
+            onClick={onToggleHideGraduated}
+            aria-pressed={hideGraduated}
+            className={cn(
+              'min-h-[36px] rounded-lg border px-3 text-xs font-medium transition-colors',
+              hideGraduated
+                ? 'border-[var(--pr-ln)] bg-[var(--pr-sf)] font-semibold text-[var(--pr)]'
+                : 'border-[var(--ln)] bg-[var(--sf)] text-[var(--mu)] hover:text-[var(--tx)]'
+            )}
+          >
+            {hideGraduated ? '僅看待畢業' : '隱藏已畢業'}
+          </button>
+        )}
       </div>
-      <span className="text-xs font-semibold text-[var(--mu)]">
-        {count} 題待複習 · 連續答對 2 次即畢業
-      </span>
+      <p className="text-xs text-[var(--mu)]">
+        {count} 題待畢業 · 連續答對 2 次自動畢業
+      </p>
     </div>
   )
 }
@@ -348,13 +381,14 @@ function FilterChip({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        'min-h-[44px] rounded-full border px-3.5 text-xs font-medium transition-colors',
+        'min-h-[40px] shrink-0 rounded-full border px-3.5 text-xs font-medium transition-colors',
         active
           ? 'border-[var(--pr-ln)] bg-[var(--pr-sf)] font-bold text-[var(--pr)]'
-          : 'border-[var(--ln)] text-[var(--mu)] hover:text-[var(--tx)]'
+          : 'border-[var(--ln)] bg-[var(--sf)] text-[var(--mu)] hover:text-[var(--tx)]'
       )}
     >
-      {label} <span className="opacity-70">{count}</span>
+      {label}{' '}
+      <span className="ml-0.5 font-mono text-[11px] opacity-80">{count}</span>
     </button>
   )
 }

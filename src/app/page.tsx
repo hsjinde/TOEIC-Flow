@@ -24,7 +24,6 @@ import { DailyTaskCard } from '../components/DailyTaskCard'
 import { PracticeCalendar } from '../components/PracticeCalendar'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { Button } from '../components/ui/Button'
-import { EntryCard } from '../components/EntryCard'
 import { GraduationDots } from '../components/GraduationDots'
 
 /** 設計 01：15 分鐘 ≒ 單字 10 個＋文法 5 題＋閱讀 1 篇。 */
@@ -165,66 +164,86 @@ export default function HomePage() {
       {/* 標題列 */}
       <div className="flex items-center justify-between gap-2 overflow-hidden">
         <div className="min-w-0 shrink">
-          <h1 className="truncate text-lg font-bold text-[var(--tx)] sm:text-xl">今日任務</h1>
-          <p className="mt-0.5 truncate text-xs text-[var(--mu)]">
-            {new Date().toLocaleDateString('zh-TW', {
-              month: 'long',
-              day: 'numeric',
-              weekday: 'long',
-            })}
-          </p>
+          <div className="flex items-baseline gap-2">
+            <h1 className="truncate text-[19px] font-bold text-[var(--tx)]">
+              {new Date().toLocaleDateString('zh-TW', {
+                month: 'long',
+                day: 'numeric',
+                weekday: 'short',
+              })}
+            </h1>
+            <span className="shrink-0 text-xs text-[var(--mu)]">今日練習</span>
+          </div>
         </div>
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-2">
+          <span className="flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--pr-ln)] bg-[var(--pr-sf)] px-3 py-1 text-xs font-bold text-[var(--pr)]">
+            <Flame className="h-3.5 w-3.5" />
+            連續 {snap.progress.streak} 天
+          </span>
           <div className="lg:hidden">
             <ThemeToggle compact />
           </div>
-          <span className="flex shrink-0 items-center gap-1 rounded-full border border-[var(--pr-ln)] bg-[var(--pr-sf)] px-2.5 py-1 text-xs font-bold text-[var(--pr)] sm:px-3 sm:py-1.5 sm:text-sm">
-            <Flame className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            {snap.progress.streak} 天
-          </span>
         </div>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start">
         {/* 左欄：任務流程 */}
-        <div className="flex flex-col gap-4 min-w-0">
-          <section className="flex flex-col items-center gap-3 rounded-2xl border border-[var(--ln)] bg-[var(--sf)] px-4 py-6 sm:px-5 sm:py-8">
-            <ProgressRing completed={completedCount} total={TASKS.length} size={168} strokeWidth={11} />
-            {allDone ? (
-              <div className="animate-fade-in space-y-1 text-center">
-                <p className="text-sm font-semibold text-[var(--tx)]">今天的 15 分鐘做完了</p>
-                <p className="text-xs text-[var(--mu)]">
-                  連續第 {snap.progress.streak} 天
-                  {snap.reminderEnabled && ` · 明天 ${snap.reminderTime} 提醒你`}
-                </p>
-              </div>
-            ) : (
-              <p className="text-xs text-[var(--mu)]">再 {remainingMinutes} 分鐘就完成今天</p>
-            )}
+        <div className="flex min-w-0 flex-col gap-4">
+          {/* 焦點進度 Hero 卡：手機置中、桌機橫向左環右文案 */}
+          <section className="flex flex-col items-center gap-4 rounded-2xl border border-[var(--ln)] bg-[var(--sf)] p-5 sm:p-6 lg:flex-row lg:items-center lg:gap-6">
+            <div className="shrink-0">
+              <ProgressRing completed={completedCount} total={TASKS.length} size={132} strokeWidth={10} />
+            </div>
 
-            {/* 下一步任務與按鈕 */}
-            {!allDone && nextTask && (
-              <div className="flex w-full max-w-sm flex-col gap-2 pt-2">
-                <p className="text-center text-xs leading-relaxed text-[var(--mu)]">
-                  {weakest
-                    ? `今天的重點是${getCategoryLabel(weakest.categoryId)}。這一類目前正確率 ${weakest.accuracyRate}%，練完 5 題會重新估分。`
-                    : '完成三項任務後就能看到第一份弱項分析。'}
-                </p>
-                <Link href={nextTask.href} className="w-full">
+            <div className="flex w-full min-w-0 flex-1 flex-col items-center gap-3 text-center lg:items-start lg:text-left">
+              {allDone ? (
+                <div className="animate-fade-in space-y-1">
+                  <p className="text-[16px] font-bold text-[var(--tx)]">今天的 15 分鐘做完了</p>
+                  <p className="text-xs leading-relaxed text-[var(--mu)]">
+                    連續第 {snap.progress.streak} 天
+                    {snap.reminderEnabled && ` · 明天 ${snap.reminderTime} 提醒你`}
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
+                    <span className="rounded-md bg-[var(--pr-sf)] px-2 py-0.5 text-[11px] font-semibold text-[var(--pr)]">
+                      每日 15 分鐘
+                    </span>
+                    <span className="text-xs font-medium text-[var(--mu)]">
+                      還差 {remainingMinutes} 分鐘
+                    </span>
+                  </div>
+                  <p className="text-xs leading-relaxed text-[var(--mu)]">
+                    {weakest
+                      ? `今天建議優先加強「${getCategoryLabel(weakest.categoryId)}」（目前 ${weakest.accuracyRate}%），練完會重新估分。`
+                      : '完成三項任務後即可建立第一份弱項診斷與估分。'}
+                  </p>
+                </div>
+              )}
+
+              {!allDone && nextTask && (
+                <Link href={nextTask.href} className="w-full lg:max-w-[260px]">
                   <Button variant="primary" className="w-full">
-                    繼續{nextTask.title}
-                    <span className="hidden text-xs opacity-70 lg:inline ml-1.5">{nextTask.shortcut}</span>
+                    繼續{nextTask.title} →
+                    <kbd className="ml-1.5 hidden rounded border border-current/25 px-1.5 py-0.5 font-mono text-[10px] opacity-80 lg:inline">
+                      {nextTask.shortcut}
+                    </kbd>
                   </Button>
                 </Link>
-              </div>
-            )}
+              )}
+            </div>
           </section>
 
-          <section className="flex flex-col gap-2.5 min-w-0">
+          {/* 今日三項任務 */}
+          <section className="flex min-w-0 flex-col gap-2.5">
             <div className="flex items-baseline justify-between px-1">
-              <h2 className="text-xs font-bold tracking-wider text-[var(--fa)]">今日練習任務</h2>
-              <span className="hidden text-[11px] text-[var(--fa)] lg:inline">
-                數字鍵 1–3 可直接開啟
+              <h2 className="text-xs font-bold tracking-wider text-[var(--mu)]">今日 15 分鐘</h2>
+              <span className="text-[11px] text-[var(--mu)]">
+                <span className="lg:hidden">
+                  已完成 {TASKS.filter((t) => doneMap[t.key]).reduce((a, t) => a + t.minutes, 0)} / 15 分鐘
+                </span>
+                <span className="hidden lg:inline">鍵盤 1–3 可直接開始</span>
               </span>
             </div>
             {TASKS.map((task) => (
@@ -234,6 +253,7 @@ export default function HomePage() {
                 subtitle={task.subtitle}
                 icon={task.icon}
                 completed={doneMap[task.key]}
+                highlighted={nextTask?.key === task.key}
                 href={task.href}
                 resultText={`已完成 · 約 ${task.minutes} 分`}
                 shortcut={task.shortcut}
@@ -241,87 +261,95 @@ export default function HomePage() {
             ))}
           </section>
 
-          {/* 設計 01：錯題本入口卡 */}
-          {snap.wrongCount > 0 && (
-            <EntryCard
-              href="/wrong-questions"
-              title="錯題本"
-              badge={`${snap.wrongCount} 題待複習`}
-              action="開始複習"
-              description={
-                <>
-                  {snap.wrongPreview
-                    .map((p) => `${getCategoryLabel(p.categoryId)} ${p.count}`)
-                    .join(' · ')}
-                  {' · 連續答對 2 次'}
-                  <GraduationDots
-                    consecutiveCorrect={2}
-                    className="ml-1 inline-block align-middle text-[11px]"
-                  />
-                  {' 畢業'}
-                </>
-              }
-            />
+          {/* 精簡雙欄複習快捷列（錯題本 + 單字複習本），縮短手機首屏捲動 */}
+          {(snap.wrongCount > 0 || snap.weakVocabCount > 0) && (
+            <section className="grid grid-cols-2 gap-2.5">
+              <Link
+                href="/wrong-questions"
+                className="flex flex-col justify-between gap-2 rounded-2xl border border-[var(--ln)] bg-[var(--sf)] p-3.5 transition-colors hover:border-[var(--pr-ln)] sm:p-4"
+              >
+                <div className="flex items-center justify-between gap-1.5">
+                  <span className="text-xs font-medium text-[var(--mu)]">錯題本</span>
+                  <GraduationDots consecutiveCorrect={snap.wrongCount > 0 ? 1 : 2} className="text-[10px]" />
+                </div>
+                <div>
+                  <p className="text-[15px] font-bold text-[var(--tx)]">
+                    {snap.wrongCount > 0 ? `${snap.wrongCount} 題待複習` : '目前清空'}
+                  </p>
+                  <p className="mt-0.5 truncate text-[11px] text-[var(--mu)]">
+                    {snap.wrongPreview[0]
+                      ? `${getCategoryLabel(snap.wrongPreview[0].categoryId)} ${snap.wrongPreview[0].count} 題`
+                      : '連對 2 次畢業'}
+                  </p>
+                </div>
+              </Link>
+
+              <Link
+                href="/vocab-review"
+                className="flex flex-col justify-between gap-2 rounded-2xl border border-[var(--ln)] bg-[var(--sf)] p-3.5 transition-colors hover:border-[var(--pr-ln)] sm:p-4"
+              >
+                <div className="flex items-center justify-between gap-1.5">
+                  <span className="text-xs font-medium text-[var(--mu)]">單字複習本</span>
+                  {snap.weakVocabPreview[0] && (
+                    <span className="max-w-[84px] truncate font-mono text-[11px] text-[var(--mu)]">
+                      {snap.weakVocabPreview[0]}
+                    </span>
+                  )}
+                </div>
+                <div>
+                  <p className="text-[15px] font-bold text-[var(--tx)]">
+                    {snap.weakVocabCount > 0 ? `${snap.weakVocabCount} 字到期` : '進度良好'}
+                  </p>
+                  <p className="mt-0.5 truncate text-[11px] text-[var(--mu)]">
+                    {snap.weakVocabPreview.length > 1
+                      ? snap.weakVocabPreview.slice(0, 2).join(' · ')
+                      : 'SRS 間隔排程'}
+                  </p>
+                </div>
+              </Link>
+            </section>
           )}
 
-          {/* 常錯／到期的單字，跟錯題本同一種入口卡 */}
-          {snap.weakVocabCount > 0 && (
-            <EntryCard
-              href="/vocab-review"
-              title="單字複習本"
-              badge={`${snap.weakVocabCount} 個字要加強`}
-              action="開始複習"
-              description={
-                snap.weakVocabPreview.length > 0
-                  ? `${snap.weakVocabPreview.join(' · ')}${snap.weakVocabCount > snap.weakVocabPreview.length ? ' …' : ''}`
-                  : '常錯與該複習的字都收在這裡'
-              }
-            />
-          )}
+          {/* 精簡橫向速查卡與全部練習入口 */}
+          <div className="flex flex-col gap-2">
+            <Link
+              href="/practice/formulas"
+              className="flex min-h-[52px] items-center justify-between gap-3 rounded-2xl border border-[var(--ln)] bg-[var(--sf)] px-4 py-3 text-sm font-medium text-[var(--tx)] transition-colors hover:border-[var(--pr-ln)]"
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <Zap className="h-4 w-4 shrink-0 text-[var(--pr)]" />
+                <span className="truncate">章節速查卡 · {snap.formulaCardCount} 張秒殺公式</span>
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-[var(--mu)]" />
+            </Link>
 
-          {/*
-            章節速查卡不綁三項每日任務，通勤情境是「隨時想刷就刷」，所以跟錯題本／
-            單字複習本一樣是常駐入口卡，不放進下面「全部完成後」才出現的加練區。
-          */}
-          <EntryCard
-            href="/practice/formulas"
-            title="章節速查卡"
-            icon={<Zap className="h-3.5 w-3.5 text-[var(--pr)]" />}
-            action="開始刷卡"
-            description={`${snap.formulaCardCount} 張決策樹＋用法總表 · 一章一張，通勤也能刷`}
-          />
+            <Link
+              href="/practice"
+              className="flex min-h-[44px] items-center justify-center gap-1 rounded-2xl border border-dashed border-[var(--ln)] px-4 text-xs font-semibold text-[var(--mu)] transition-colors hover:border-[var(--pr-ln)] hover:text-[var(--pr)]"
+            >
+              全部練習方式 · 模擬考、學習路徑、章節 <ChevronRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
 
-          {/*
-            首頁只放「今天要做的事」，其餘功能一律收在練習中心。沒有這條連結的話，
-            那些依條件才出現的卡片（錯題本、弱點單字、模擬考）不出現時，使用者會以為
-            這個 App 就只有三項任務。
-          */}
-          <Link
-            href="/practice"
-            className="flex min-h-[44px] items-center justify-center gap-1 rounded-2xl border border-dashed border-[var(--ln)] px-4 text-xs font-semibold text-[var(--mu)] transition-colors hover:border-[var(--pr-ln)] hover:text-[var(--pr)]"
-          >
-            看全部練習方式 · 模擬考、章節、學習路徑 <ChevronRight className="h-3.5 w-3.5" />
-          </Link>
-
-          {/* 設計 01：全部完成後低調的加練入口 */}
+          {/* 全部完成後低調的加練入口 */}
           {allDone && (
             <section className="animate-fade-in space-y-2.5">
-              <h2 className="px-1 text-xs font-bold tracking-wider text-[var(--fa)]">還想練？</h2>
+              <h2 className="px-1 text-xs font-bold tracking-wider text-[var(--mu)]">還想多練一點？</h2>
               <div className="grid gap-2.5 sm:grid-cols-2">
                 <Link
                   href="/practice/mock"
-                  className="rounded-2xl border border-[var(--ln)] bg-[var(--sf)] p-4 text-sm text-[var(--tx)] transition-colors hover:border-[var(--pr-ln)]"
+                  className="rounded-2xl border border-[var(--ln)] bg-[var(--sf)] p-4 text-sm font-semibold text-[var(--tx)] transition-colors hover:border-[var(--pr-ln)]"
                 >
                   模擬考
-                  <span className="mt-0.5 block text-xs text-[var(--mu)]">整份計時測驗</span>
+                  <span className="mt-0.5 block text-xs font-normal text-[var(--mu)]">整份計時測驗</span>
                 </Link>
                 {snap.weakVocabCount > 0 && (
                   <Link
                     href="/practice/vocab?mode=weak"
-                    className="rounded-2xl border border-[var(--ln)] bg-[var(--sf)] p-4 text-sm text-[var(--tx)] transition-colors hover:border-[var(--pr-ln)]"
+                    className="rounded-2xl border border-[var(--ln)] bg-[var(--sf)] p-4 text-sm font-semibold text-[var(--tx)] transition-colors hover:border-[var(--pr-ln)]"
                   >
                     弱點單字
-                    <span className="mt-0.5 block text-xs text-[var(--mu)]">
+                    <span className="mt-0.5 block text-xs font-normal text-[var(--mu)]">
                       常錯與該複習的 {snap.weakVocabCount} 個字
                     </span>
                   </Link>
@@ -329,11 +357,11 @@ export default function HomePage() {
                 {weakest && (
                   <Link
                     href={`/practice/grammar?category=${encodeURIComponent(weakest.categoryId)}`}
-                    className="rounded-2xl border border-[var(--ln)] bg-[var(--sf)] p-4 text-sm text-[var(--tx)] transition-colors hover:border-[var(--pr-ln)]"
+                    className="rounded-2xl border border-[var(--ln)] bg-[var(--sf)] p-4 text-sm font-semibold text-[var(--tx)] transition-colors hover:border-[var(--pr-ln)] sm:col-span-2"
                   >
                     弱項加練 · {getCategoryLabel(weakest.categoryId)}
-                    <span className="mt-0.5 block text-xs text-[var(--mu)]">
-                      正確率 {weakest.accuracyRate}%
+                    <span className="mt-0.5 block text-xs font-normal text-[var(--mu)]">
+                      目前正確率 {weakest.accuracyRate}% · 立即刷 5 題
                     </span>
                   </Link>
                 )}
@@ -342,49 +370,76 @@ export default function HomePage() {
           )}
         </div>
 
-        {/* 右欄：長期進度與預估分數卡片 */}
+        {/* 右欄：統一學習動能面板（預估分數 → 練習日曆 → 文法弱項） */}
         <aside className="flex flex-col gap-4">
+          <section className="rounded-2xl border border-[var(--ln)] bg-[var(--sf)] p-5">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2 className="text-xs font-medium text-[var(--mu)]">預估多益成績</h2>
+                <p className="mt-1 font-display tabular-nums text-[var(--tx)]">
+                  {scoreData.displayScore}
+                </p>
+              </div>
+              <span className="rounded-md border border-[var(--pr-ln)] bg-[var(--pr-sf)] px-2.5 py-1 text-[11px] font-semibold text-[var(--pr)]">
+                {scoreData.levelName}
+              </span>
+            </div>
+            <div className="mt-4 grid grid-cols-3 gap-2">
+              <MiniStat label="總答題" value={snap.totalAnswered} />
+              <MiniStat label="正確率" value={`${overallAccuracy}%`} accent />
+              <MiniStat label="已熟單字" value={snap.vocabCount} />
+            </div>
+          </section>
+
           <section className="space-y-3 rounded-2xl border border-[var(--ln)] bg-[var(--sf)] p-5">
             <div className="flex items-baseline justify-between">
-              <h2 className="text-sm font-bold text-[var(--tx)]">練習日曆</h2>
-              <span className="text-[11px] text-[var(--mu)]">{snap.practicedDays} 天</span>
+              <h2 className="text-sm font-bold text-[var(--tx)]">42 天練習足跡</h2>
+              <span className="font-mono text-xs text-[var(--mu)]">累計 {snap.practicedDays} 天</span>
             </div>
             <PracticeCalendar days={snap.calendar.slice(-42)} cellSize={22} />
           </section>
 
-          <section className="rounded-2xl border border-[var(--ln)] bg-[var(--sf)] p-5">
-            <h2 className="text-sm font-bold text-[var(--tx)]">預估分數</h2>
-            <p className="mt-1 text-3xl font-extrabold text-[var(--pr)]">{scoreData.displayScore}</p>
-            <p className="mt-0.5 text-xs text-[var(--mu)]">{scoreData.levelName}</p>
-            <div className="mt-4 grid grid-cols-3 gap-2 border-t border-[var(--ln)] pt-4 text-center">
-              <MiniStat label="總答題" value={snap.totalAnswered} />
-              <MiniStat label="正確率" value={`${overallAccuracy}%`} />
-              <MiniStat label="單字" value={snap.vocabCount} />
-            </div>
-          </section>
-
           {snap.stats.length > 0 && (
-            <section className="space-y-2 rounded-2xl border border-[var(--ln)] bg-[var(--sf)] p-5">
-              <h2 className="text-sm font-bold text-[var(--tx)]">弱項</h2>
-              {[...snap.stats]
-                .sort((a, b) => a.accuracyRate - b.accuracyRate)
-                .slice(0, 3)
-                .map((s) => (
-                  <Link
-                    key={s.categoryId}
-                    href={`/practice/grammar?category=${encodeURIComponent(s.categoryId)}`}
-                    className="flex min-h-[44px] items-center justify-between gap-2 text-xs text-[var(--mu)] hover:text-[var(--tx)]"
-                  >
-                    <span className="truncate">{getCategoryLabel(s.categoryId)}</span>
-                    <span className="shrink-0 font-bold text-[var(--tx)]">{s.accuracyRate}%</span>
-                  </Link>
-                ))}
-              <Link
-                href="/stats"
-                className="flex min-h-[44px] items-center text-xs font-semibold text-[var(--pr)] hover:opacity-80"
-              >
-                看完整統計 →
-              </Link>
+            <section className="space-y-3 rounded-2xl border border-[var(--ln)] bg-[var(--sf)] p-5">
+              <div className="flex items-baseline justify-between">
+                <h2 className="text-sm font-bold text-[var(--tx)]">文法弱項 Top 3</h2>
+                <Link
+                  href="/stats"
+                  className="text-xs font-semibold text-[var(--pr)] hover:opacity-80"
+                >
+                  完整統計 →
+                </Link>
+              </div>
+              <div className="space-y-3">
+                {[...snap.stats]
+                  .sort((a, b) => a.accuracyRate - b.accuracyRate)
+                  .slice(0, 3)
+                  .map((s) => (
+                    <Link
+                      key={s.categoryId}
+                      href={`/practice/grammar?category=${encodeURIComponent(s.categoryId)}`}
+                      className="group block space-y-1.5 rounded-xl border border-transparent py-1 transition-colors hover:border-[var(--ln)]"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="truncate font-medium text-[var(--tx)] group-hover:text-[var(--pr)]">
+                          {getCategoryLabel(s.categoryId)}
+                        </span>
+                        <span className="flex shrink-0 items-center gap-2 font-mono">
+                          <span className="font-bold text-[var(--tx)]">{s.accuracyRate}%</span>
+                          <span className="font-sans text-[11px] font-semibold text-[var(--pr)]">
+                            加練 →
+                          </span>
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--sf2)]">
+                        <div
+                          className="h-full rounded-full bg-[var(--pr)]"
+                          style={{ width: `${Math.max(4, s.accuracyRate)}%` }}
+                        />
+                      </div>
+                    </Link>
+                  ))}
+              </div>
             </section>
           )}
         </aside>
@@ -393,11 +448,25 @@ export default function HomePage() {
   )
 }
 
-function MiniStat({ label, value }: { label: string; value: React.ReactNode }) {
+function MiniStat({
+  label,
+  value,
+  accent,
+}: {
+  label: string
+  value: React.ReactNode
+  accent?: boolean
+}) {
   return (
-    <div>
-      <div className="text-sm font-bold text-[var(--tx)]">{value}</div>
-      <div className="text-[11px] text-[var(--mu)]">{label}</div>
+    <div className="rounded-xl border border-[var(--ln)] bg-[var(--sf2)] px-2.5 py-2.5 text-center">
+      <div
+        className={`font-mono text-base font-bold tabular-nums ${
+          accent ? 'text-[var(--pr)]' : 'text-[var(--tx)]'
+        }`}
+      >
+        {value}
+      </div>
+      <div className="mt-0.5 text-[11px] text-[var(--mu)]">{label}</div>
     </div>
   )
 }
