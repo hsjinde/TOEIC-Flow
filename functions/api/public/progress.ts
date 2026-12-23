@@ -72,6 +72,8 @@ function json(body: unknown, status: number, cacheControl: string, extra: Record
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': cacheControl,
       ...extra,
+      // 擋掉瀏覽器把 JSON 猜成其他型別來執行；放在 extra 之後，呼叫端蓋不掉。
+      'X-Content-Type-Options': 'nosniff',
     },
   })
 }

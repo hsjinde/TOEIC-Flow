@@ -68,6 +68,7 @@ describe('GET /api/public/progress', () => {
 
     expect(res.status).toBe(200)
     expect(res.headers.get('Cache-Control')).toBe('public, max-age=300')
+    expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff')
     const body = await res.json()
     expect(body.timeZone).toBe('Asia/Taipei')
     expect(body.updatedAt).toBe(NOW.toISOString())
@@ -150,6 +151,7 @@ describe('GET /api/public/progress', () => {
       const res = await get({ toeic_db: { prepare }, PUBLIC_PROGRESS_USER_ID: value })
       expect(res.status).toBe(503)
       expect(res.headers.get('Cache-Control')).toBe('no-store')
+      expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff')
     }
     expect(prepare).not.toHaveBeenCalled()
   })
@@ -182,6 +184,7 @@ describe('GET /api/public/progress', () => {
     const res = await get({ toeic_db: failing, PUBLIC_PROGRESS_USER_ID: OWNER_ID })
     expect(res.status).toBe(500)
     expect(res.headers.get('Cache-Control')).toBe('no-store')
+    expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff')
     const text = await res.text()
     expect(text).not.toMatch(/D1_ERROR|SQLITE|user_answer_history/)
   })
@@ -195,6 +198,7 @@ describe('GET /api/public/progress', () => {
     )
     expect(res.status).toBe(405)
     expect(res.headers.get('Allow')).toBe('GET')
+    expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff')
     expect(res.headers.get('Access-Control-Allow-Origin')).toBeNull()
     expect(prepare).not.toHaveBeenCalled()
   })
