@@ -4,7 +4,12 @@ import React from 'react'
 import { cleanup, createEvent, fireEvent, render, screen, within } from '@testing-library/react'
 import vocabData from '../content/vocab.json'
 import type { VocabItem } from '../scripts/build-content/types'
-import { getCategories, getGrammarQuestionsByChapter } from '../src/lib/content'
+import {
+  getCategories,
+  getGrammarQuestionsByChapter,
+  getWrongQuestionItems,
+} from '../src/lib/content'
+import { getWrongQuestionList, seedDemoData } from '../src/lib/storage'
 import { VocabFlashcard } from '../src/components/VocabFlashcard'
 import HomePage from '../src/app/page'
 import PracticeHubPage from '../src/app/practice/page'
@@ -172,6 +177,38 @@ describe('錯題本隱藏已畢業', () => {
     fireEvent.click(screen.getByRole('button', { name: '移出' }))
     expect(stored().sort()).toEqual([gradA, gradB].sort())
     expect(stored()).not.toContain(pending)
+  })
+})
+
+describe('錯題本只收題庫裡有的題目', () => {
+  it('單字與查無此題的紀錄不列出，各頁題數也不計入', () => {
+    const { map, gradA, gradB, pending } = seedWrongQuestions()
+    delete map[gradA]
+    delete map[gradB]
+    for (const [questionId, categoryId] of [
+      [vocab[0]!.id, 'vocab'],
+      ['grammar/gone/gone#q1', '01_八大詞性與句型結構'],
+    ] as const) {
+      map[questionId] = { ...map[pending]!, questionId, categoryId }
+    }
+    localStorage.setItem('toeic_wrong_questions', JSON.stringify(map))
+
+    render(<WrongQuestionsPage />)
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1)
+    expect(document.body.textContent).toContain('1 題待畢業')
+    expect(document.body.textContent).not.toContain('vocab')
+    cleanup()
+
+    for (const Page of [HomePage, PracticeHubPage]) {
+      render(<Page />)
+      expect(linkTo('/wrong-questions').textContent).toMatch(/(?<!\d)1 題/)
+      cleanup()
+    }
+  })
+
+  it('示範數據的錯題都查得到題目', () => {
+    seedDemoData()
+    expect(getWrongQuestionItems()).toHaveLength(getWrongQuestionList().length)
   })
 })
 

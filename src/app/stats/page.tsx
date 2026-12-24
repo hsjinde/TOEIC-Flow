@@ -12,14 +12,13 @@ import {
   getProfile,
   getVocabMasteryMap,
   getVocabStats,
-  getWrongQuestionList,
   seedDemoData,
   VOCAB_STATUS_LABELS,
   type CalendarDay,
   type CategoryStat,
   type VocabStatus,
 } from '../../lib/storage'
-import { getCategories, getVocabById } from '../../lib/content'
+import { getCategories, getVocabById, getWrongQuestionItems } from '../../lib/content'
 import { estimateToeicScore, getVocabMasteryRate } from '../../lib/toeicScore'
 import { RadarChart, type RadarAxis } from '../../components/RadarChart'
 import { PracticeCalendar } from '../../components/PracticeCalendar'
@@ -72,7 +71,7 @@ function buildSnapshot(): StatsSnapshot {
 
   const wrongCountByCategory: Record<string, number> = {}
   const chapterSets: Record<string, Set<string>> = {}
-  for (const record of getWrongQuestionList()) {
+  for (const { record } of getWrongQuestionItems()) {
     wrongCountByCategory[record.categoryId] = (wrongCountByCategory[record.categoryId] ?? 0) + 1
     const hashAt = record.questionId.indexOf('#')
     if (hashAt > 0) {

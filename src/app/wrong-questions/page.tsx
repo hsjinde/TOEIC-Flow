@@ -6,20 +6,18 @@ import { ArrowLeft, BookOpen, ChevronDown, RotateCcw, Trash2 } from 'lucide-reac
 import {
   ANSWER_SOURCE_LABELS,
   getQuestionHistory,
-  getWrongQuestionList,
   removeWrongQuestions,
   type AnswerHistoryEntry,
-  type WrongQuestionRecord,
 } from '../../lib/storage'
 import {
   getCategoryLabel,
   getCategoryShortLabel,
   getChapterLabel,
-  getQuestionById,
   getQuestionPassage,
   getQuestionStem,
+  getWrongQuestionItems,
+  type WrongQuestionItem,
 } from '../../lib/content'
-import type { Question } from '../../../scripts/build-content/types'
 import { Button } from '../../components/ui/Button'
 import { GraduationDots } from '../../components/GraduationDots'
 import { ExplanationCard } from '../../components/ExplanationCard'
@@ -28,22 +26,16 @@ import { useIsDesktop } from '../../lib/useIsDesktop'
 import { cn } from '../../lib/utils'
 import { PAGE_SIZE, takePage } from '../../lib/paging'
 
-interface WrongItem {
-  record: WrongQuestionRecord
-  question: Question | null
+interface WrongItem extends WrongQuestionItem {
   chapterId: string
 }
 
 const ALL = '__all__'
 
-function toItems(records: WrongQuestionRecord[]): WrongItem[] {
-  return records.map((record) => {
-    const hashAt = record.questionId.indexOf('#')
-    return {
-      record,
-      question: getQuestionById(record.questionId),
-      chapterId: hashAt > 0 ? record.questionId.slice(0, hashAt) : '',
-    }
+function loadItems(): WrongItem[] {
+  return getWrongQuestionItems().map((item) => {
+    const hashAt = item.record.questionId.indexOf('#')
+    return { ...item, chapterId: hashAt > 0 ? item.record.questionId.slice(0, hashAt) : '' }
   })
 }
 
@@ -68,7 +60,7 @@ export default function WrongQuestionsPage() {
   }, [filter, hideGraduated])
 
   const reload = useCallback(() => {
-    const next = toItems(getWrongQuestionList())
+    const next = loadItems()
     setItems(next)
     setChecked(new Set())
     // 手機是就地展開，預設全部收合；桌機右欄沒有「空」的狀態，改在下面 fallback 到第一題。
@@ -197,7 +189,7 @@ export default function WrongQuestionsPage() {
                     <label className="-m-1.5 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
                       <input
                         type="checkbox"
-                        aria-label={`選取 ${item.question ? getQuestionStem(item.question) : questionId}`}
+                        aria-label={`選取 ${getQuestionStem(item.question)}`}
                         checked={checked.has(questionId)}
                         onChange={() => toggleCheck(questionId)}
                         className="h-4 w-4 accent-[var(--pr)]"
@@ -212,7 +204,7 @@ export default function WrongQuestionsPage() {
                     >
                       <p className="line-clamp-2 text-sm leading-relaxed text-[var(--tx)]">
                         {/* 段落題的 stem 是「題目 5」，清單上印它等於沒印。 */}
-                        {item.question ? getQuestionStem(item.question) : '（題目已不在題庫中）'}
+                        {getQuestionStem(item.question)}
                       </p>
                       <p className="mt-1.5 text-[11px] text-[var(--mu)]">
                         {getCategoryShortLabel(item.record.categoryId)}
@@ -405,8 +397,8 @@ function WrongDetail({ item }: { item: WrongItem }) {
   }, [item.record.questionId])
 
   const question = item.question
-  const blank = question?.blanks[0]
-  const passage = question ? getQuestionPassage(question.id) : null
+  const blank = question.blanks[0]
+  const passage = getQuestionPassage(question.id)
   // 設計 16：「你兩次都選這個」——統計每個選項被選過幾次。
   const pickCounts: Record<string, number> = {}
   for (const h of history) if (h.selectedKey) pickCounts[h.selectedKey] = (pickCounts[h.selectedKey] ?? 0) + 1
@@ -427,64 +419,56 @@ function WrongDetail({ item }: { item: WrongItem }) {
         </span>
       </div>
 
-      {!question ? (
-        <p className="text-sm text-[var(--mu)]">
-          這題已不在目前的題庫中（章節可能被改名），可以直接移出錯題本。
-        </p>
-      ) : (
-        <>
-          {/*
-            段落題複習時看不到文章就等於看不懂題目。只給到文章本文即可——詳解本來就在
-            下面，這裡不需要再做一次可作答的閱讀介面。
-          */}
-          {passage && (
-            <details className="rounded-xl border border-[var(--ln)] bg-[var(--sf2)] px-4 py-3">
-              <summary className="cursor-pointer text-xs font-semibold text-[var(--mu)]">
-                {passage.title || '這一題的文章'}
-              </summary>
-              <div className="mt-2 max-h-[40dvh] overflow-y-auto">
-                <MarkdownRenderer content={passage.passage} />
-              </div>
-            </details>
-          )}
+      {/*
+        段落題複習時看不到文章就等於看不懂題目。只給到文章本文即可——詳解本來就在
+        下面，這裡不需要再做一次可作答的閱讀介面。
+      */}
+      {passage && (
+        <details className="rounded-xl border border-[var(--ln)] bg-[var(--sf2)] px-4 py-3">
+          <summary className="cursor-pointer text-xs font-semibold text-[var(--mu)]">
+            {passage.title || '這一題的文章'}
+          </summary>
+          <div className="mt-2 max-h-[40dvh] overflow-y-auto">
+            <MarkdownRenderer content={passage.passage} />
+          </div>
+        </details>
+      )}
 
-          <p className="font-stem text-[var(--tx)]">{getQuestionStem(question)}</p>
+      <p className="font-stem text-[var(--tx)]">{getQuestionStem(question)}</p>
 
-          {blank && (
-            <ul className="space-y-1.5">
-              {blank.options.map((opt) => {
-                const isAnswer = opt.key === blank.answer
-                const picked = pickCounts[opt.key] ?? 0
-                return (
-                  <li
-                    key={opt.key}
-                    className={cn(
-                      'flex items-center gap-2 rounded-lg border px-3 py-2 text-sm',
-                      isAnswer
-                        ? 'border-[var(--ok)] bg-[var(--ok-sf)] text-[var(--ok)]'
-                        : picked > 0
-                          ? 'border-[var(--bad)] bg-[var(--bad-sf)] text-[var(--bad)]'
-                          : 'border-[var(--ln)] text-[var(--tx)]'
-                    )}
-                  >
-                    <span className="text-xs font-semibold opacity-70">({opt.key})</span>
-                    <span className="flex-1">{opt.text}</span>
-                    {isAnswer && <span className="text-[11px] font-bold">正解</span>}
-                    {!isAnswer && picked > 0 && (
-                      <span className="text-[11px] font-bold">
-                        {picked > 1 ? `你選過 ${picked} 次` : '你選過這個'}
-                      </span>
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
-          )}
+      {blank && (
+        <ul className="space-y-1.5">
+          {blank.options.map((opt) => {
+            const isAnswer = opt.key === blank.answer
+            const picked = pickCounts[opt.key] ?? 0
+            return (
+              <li
+                key={opt.key}
+                className={cn(
+                  'flex items-center gap-2 rounded-lg border px-3 py-2 text-sm',
+                  isAnswer
+                    ? 'border-[var(--ok)] bg-[var(--ok-sf)] text-[var(--ok)]'
+                    : picked > 0
+                      ? 'border-[var(--bad)] bg-[var(--bad-sf)] text-[var(--bad)]'
+                      : 'border-[var(--ln)] text-[var(--tx)]'
+                )}
+              >
+                <span className="text-xs font-semibold opacity-70">({opt.key})</span>
+                <span className="flex-1">{opt.text}</span>
+                {isAnswer && <span className="text-[11px] font-bold">正解</span>}
+                {!isAnswer && picked > 0 && (
+                  <span className="text-[11px] font-bold">
+                    {picked > 1 ? `你選過 ${picked} 次` : '你選過這個'}
+                  </span>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
 
-          {question.explanation && (
-            <ExplanationCard explanation={question.explanation} answerKey={blank?.answer} />
-          )}
-        </>
+      {question.explanation && (
+        <ExplanationCard explanation={question.explanation} answerKey={blank?.answer} />
       )}
 
       {history.length > 0 && (

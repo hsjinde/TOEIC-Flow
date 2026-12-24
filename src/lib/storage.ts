@@ -1058,13 +1058,14 @@ export function seedDemoData(): void {
   const now = Date.now()
   const dayMs = 86400000
 
+  // 章節要是題庫裡真的有的（每章 15 題），否則錯題會被 getWrongQuestionItems() 濾掉。
   const categories = [
-    { id: '01_八大詞性與句型結構', chapter: '01_名詞與代名詞', total: 17, correct: 13 },
-    { id: '02_動詞時態與語態', chapter: '01_現在式與過去式', total: 15, correct: 15 },
-    { id: '03_動狀詞_非謂語動詞', chapter: '01_動名詞基礎用法', total: 10, correct: 0 },
-    { id: '04_特殊動詞用法', chapter: '01_感官動詞與使役動詞', total: 12, correct: 4 },
-    { id: '05_子句與假設語氣', chapter: '01_關係代名詞基礎', total: 8, correct: 0 },
-    { id: '06_其他多益必考進階題型', chapter: '01_倒裝句型精選', total: 9, correct: 3 },
+    { id: '01_八大詞性與句型結構', chapter: '01_名詞與代名詞', total: 15, correct: 11 },
+    { id: '02_動詞時態與語態', chapter: '01_基本時態與進行式', total: 15, correct: 15 },
+    { id: '03_動狀詞_非謂語動詞', chapter: '02_動名詞', total: 10, correct: 0 },
+    { id: '04_特殊動詞用法', chapter: '01_使役動詞', total: 12, correct: 4 },
+    { id: '05_子句與假設語氣', chapter: '02_關係子句_形容詞子句', total: 8, correct: 0 },
+    { id: '06_其他多益必考進階題型', chapter: '02_倒裝句', total: 9, correct: 3 },
   ]
 
   const history: AnswerHistoryEntry[] = []

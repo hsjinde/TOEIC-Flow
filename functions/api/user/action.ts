@@ -95,7 +95,8 @@ export async function onRequestPost(context: any) {
         .run()
 
       // 模擬考交卷時只記歷程，錯題入本留給使用者按「把 N 題加入錯題本」。
-      const fileWrong = data.fileWrong ?? data.file_wrong ?? true
+      // 單字也只記歷程：錯題本只收題庫題目，單字的弱點在單字複習本。
+      const fileWrong = categoryId !== 'vocab' && (data.fileWrong ?? data.file_wrong ?? true)
       if (!fileWrong) {
         return new Response(JSON.stringify({ success: true }), {
           status: 200,

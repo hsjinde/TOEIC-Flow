@@ -19,7 +19,12 @@ import type {
 } from '../../scripts/build-content/types'
 import { resolveStem } from './stem'
 
-import { getChapterMasteryMap, getVocabStats, getWrongQuestionList } from './storage'
+import {
+  getChapterMasteryMap,
+  getVocabStats,
+  getWrongQuestionList,
+  type WrongQuestionRecord,
+} from './storage'
 import {
   UNRANKED_TIER,
   buildTierIndex,
@@ -204,6 +209,22 @@ const questionIndex: Map<string, Question> = (() => {
 
 export function getQuestionById(id: string): Question | null {
   return questionIndex.get(id) ?? null
+}
+
+export interface WrongQuestionItem {
+  record: WrongQuestionRecord
+  question: Question
+}
+
+/**
+ * 錯題本的內容：只含題庫裡查得到的題目，列表與各頁題數都要從這裡拿才會一致。
+ * 查不到的只是不顯示、不刪紀錄——使用者開著舊版 bundle 時，新題也會查不到。
+ */
+export function getWrongQuestionItems(): WrongQuestionItem[] {
+  return getWrongQuestionList().flatMap((record) => {
+    const question = getQuestionById(record.questionId)
+    return question ? [{ record, question }] : []
+  })
 }
 
 /**

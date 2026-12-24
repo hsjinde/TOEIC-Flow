@@ -19,6 +19,7 @@ import {
   getMockDurationMinutes,
   getMockExams,
   getVocabItems,
+  getWrongQuestionItems,
 } from '../../lib/content'
 import {
   getChapterAchievements,
@@ -26,7 +27,6 @@ import {
   getDailyProgress,
   getMockResults,
   getWeakVocabStats,
-  getWrongQuestionList,
   isChapterAchieved,
 } from '../../lib/storage'
 import { getPathProgress, pathChapterTitle } from '../../lib/learning-path'
@@ -106,7 +106,7 @@ function buildSnapshot(): HubSnapshot {
     pathText: path.next
       ? `下一步：${pathChapterTitle(path.next.chapterId)}`
       : `${path.totalCount} 章全部達標，建議直接模擬考驗收`,
-    wrongCount: getWrongQuestionList().filter((w) => w.consecutiveCorrect < 2).length,
+    wrongCount: getWrongQuestionItems().filter((w) => w.record.consecutiveCorrect < 2).length,
     weakVocabCount: weakVocab.length,
     totalVocabCount: getVocabItems().length,
     formulaCardCount: getFormulaCards().length,

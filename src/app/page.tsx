@@ -12,12 +12,11 @@ import {
   getProfile,
   getVocabMasteryMap,
   getWeakVocabStats,
-  getWrongQuestionList,
   type CalendarDay,
   type CategoryStat,
   type DailyProgress,
 } from '../lib/storage'
-import { getCategoryLabel, getFormulaCards, getVocabById } from '../lib/content'
+import { getCategoryLabel, getFormulaCards, getVocabById, getWrongQuestionItems } from '../lib/content'
 import { estimateToeicScore, getVocabMasteryRate } from '../lib/toeicScore'
 import { ProgressRing } from '../components/ui/ProgressRing'
 import { DailyTaskCard } from '../components/DailyTaskCard'
@@ -77,7 +76,9 @@ interface HomeSnapshot {
 
 function buildSnapshot(): HomeSnapshot {
   // 已畢業的題目還留在本子裡，但不算「待複習」，題數與分類預覽都要排除。
-  const pendingWrong = getWrongQuestionList().filter((w) => w.consecutiveCorrect < 2)
+  const pendingWrong = getWrongQuestionItems()
+    .map((item) => item.record)
+    .filter((w) => w.consecutiveCorrect < 2)
   const byCategory: Record<string, number> = {}
   for (const w of pendingWrong) byCategory[w.categoryId] = (byCategory[w.categoryId] ?? 0) + 1
 
